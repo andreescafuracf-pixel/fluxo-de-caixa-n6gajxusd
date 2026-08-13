@@ -238,9 +238,9 @@ export const Dashboard: React.FC = () => {
         else outros += Number(t.valor || 0)
       })
     return [
-      { name: 'Particular', value: part, color: '#10b981' },
-      { name: 'Plano de Saúde', value: plano, color: '#3b82f6' },
-      { name: 'Outros', value: outros, color: '#8b5cf6' },
+      { name: 'Particular', value: part, color: '#00a8cc' },
+      { name: 'Plano de Saúde', value: plano, color: '#0a2540' },
+      { name: 'Outros', value: outros, color: '#3b82f6' },
     ].filter((item) => item.value > 0)
   }, [filteredTxs])
 
@@ -253,8 +253,8 @@ export const Dashboard: React.FC = () => {
       .filter((t) => t.tipo === 'entrada' && t.tipo_recebimento === 'plano_saude')
       .reduce((a, b) => a + Number(b.valor || 0), 0)
     return [
-      { name: 'Particulares', valor: part, fill: '#10b981' },
-      { name: 'Planos de Saúde', valor: plano, fill: '#3b82f6' },
+      { name: 'Particulares', valor: part, fill: '#00a8cc' },
+      { name: 'Planos de Saúde', valor: plano, fill: '#0a2540' },
     ]
   }, [filteredTxs])
 
@@ -288,8 +288,8 @@ export const Dashboard: React.FC = () => {
   // 7. Recorrentes vs Eventuais (Pie)
   const chart7RecVsEv = useMemo(() => {
     return [
-      { name: 'Recorrentes (Fixas)', value: despesasRecorrentes, color: '#8b5cf6' },
-      { name: 'Eventuais (Variáveis)', value: despesasEventuais, color: '#f97316' },
+      { name: 'Recorrentes (Fixas)', value: despesasRecorrentes, color: '#0a2540' },
+      { name: 'Eventuais (Variáveis)', value: despesasEventuais, color: '#00a8cc' },
     ].filter((item) => item.value > 0)
   }, [despesasRecorrentes, despesasEventuais])
 
@@ -411,9 +411,7 @@ export const Dashboard: React.FC = () => {
         <Card
           className={cn(
             'border-2',
-            saldoAtual >= 0
-              ? 'border-emerald-500 bg-emerald-50/40'
-              : 'border-rose-500 bg-rose-50/40',
+            saldoAtual >= 0 ? 'border-cyan-500/50 bg-cyan-50/30' : 'border-rose-500 bg-rose-50/40',
           )}
         >
           <CardContent className="p-4">
@@ -422,13 +420,13 @@ export const Dashboard: React.FC = () => {
                 Saldo Atual
               </span>
               <Wallet
-                className={cn('h-5 w-5', saldoAtual >= 0 ? 'text-emerald-600' : 'text-rose-600')}
+                className={cn('h-5 w-5', saldoAtual >= 0 ? 'text-cyan-700' : 'text-rose-600')}
               />
             </div>
             <div
               className={cn(
                 'text-2xl font-black mt-2',
-                saldoAtual >= 0 ? 'text-emerald-800' : 'text-rose-800',
+                saldoAtual >= 0 ? 'text-[#0a2540]' : 'text-rose-800',
               )}
             >
               {formatBRL(saldoAtual)}
@@ -446,9 +444,9 @@ export const Dashboard: React.FC = () => {
               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                 Total Entradas
               </span>
-              <TrendingUp className="h-5 w-5 text-emerald-600" />
+              <TrendingUp className="h-5 w-5 text-cyan-600" />
             </div>
-            <div className="text-2xl font-extrabold text-emerald-700 mt-2">
+            <div className="text-2xl font-extrabold text-[#0a2540] mt-2">
               {formatBRL(totalEntradas)}
             </div>
             <span className="text-[11px] text-slate-500 mt-1 block">
@@ -483,7 +481,7 @@ export const Dashboard: React.FC = () => {
                 Resultado no Período
               </span>
               {resultadoPeriodo >= 0 ? (
-                <ArrowUpRight className="h-5 w-5 text-emerald-600" />
+                <ArrowUpRight className="h-5 w-5 text-cyan-600" />
               ) : (
                 <ArrowDownRight className="h-5 w-5 text-rose-600" />
               )}
@@ -491,7 +489,7 @@ export const Dashboard: React.FC = () => {
             <div
               className={cn(
                 'text-2xl font-extrabold mt-2',
-                resultadoPeriodo >= 0 ? 'text-emerald-700' : 'text-rose-700',
+                resultadoPeriodo >= 0 ? 'text-[#0a2540]' : 'text-rose-700',
               )}
             >
               {formatBRL(resultadoPeriodo)}
@@ -572,8 +570,8 @@ export const Dashboard: React.FC = () => {
                 <YAxis tick={{ fontSize: 10 }} />
                 <Tooltip formatter={(val: any) => formatBRL(Number(val))} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="entradas" name="Entradas (R$)" fill="#10b981" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="saidas" name="Saídas (R$)" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="entradas" name="Entradas (R$)" fill="#00a8cc" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="saidas" name="Saídas (R$)" fill="#e11d48" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -600,8 +598,8 @@ export const Dashboard: React.FC = () => {
                   type="monotone"
                   dataKey="saldo"
                   name="Saldo (R$)"
-                  stroke="#059669"
-                  fill="#d1fae5"
+                  stroke="#00a8cc"
+                  fill="#cffaff"
                   strokeWidth={2}
                 />
               </AreaChart>
@@ -785,7 +783,7 @@ export const Dashboard: React.FC = () => {
                   type="monotone"
                   dataKey="entradas"
                   name="Entradas"
-                  stroke="#10b981"
+                  stroke="#00a8cc"
                   strokeWidth={2}
                   dot={false}
                 />
@@ -793,7 +791,7 @@ export const Dashboard: React.FC = () => {
                   type="monotone"
                   dataKey="saidas"
                   name="Saídas"
-                  stroke="#f43f5e"
+                  stroke="#e11d48"
                   strokeWidth={2}
                   dot={false}
                 />

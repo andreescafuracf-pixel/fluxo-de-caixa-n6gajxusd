@@ -139,7 +139,7 @@ export const Usuarios: React.FC = () => {
 
         <Button
           onClick={() => setOpenCreate(true)}
-          className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs gap-1.5 shadow-sm"
+          className="bg-[#0a2540] hover:bg-[#071d33] text-white font-semibold text-xs gap-1.5 shadow-sm"
         >
           <UserPlus className="h-4 w-4" />
           <span>Convidar / Adicionar Usuário</span>
@@ -306,7 +306,7 @@ export const Usuarios: React.FC = () => {
               <Button
                 type="submit"
                 disabled={submitting}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                className="bg-[#0a2540] hover:bg-[#071d33] text-white font-semibold"
               >
                 {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Criar Usuário'}
               </Button>
@@ -336,7 +336,7 @@ export const Usuarios: React.FC = () => {
             <Button
               onClick={handleConfirmRoleChange}
               disabled={submitting}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="bg-[#0a2540] hover:bg-[#071d33] text-white"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Confirmar'}
             </Button>

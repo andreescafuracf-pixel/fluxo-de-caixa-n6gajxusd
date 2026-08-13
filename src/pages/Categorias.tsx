@@ -27,7 +27,7 @@ export const Categorias: React.FC = () => {
   const [modalOpen, setOpenModal] = useState(false)
   const [editCategory, setEditCategory] = useState<ExpenseCategory | null>(null)
   const [nome, setNome] = useState('')
-  const [cor, setCor] = useState('#059669')
+  const [cor, setCor] = useState('#00a8cc')
   const [submitting, setSubmitting] = useState(false)
 
   // Modal Delete
@@ -52,14 +52,14 @@ export const Categorias: React.FC = () => {
   const handleOpenCreate = () => {
     setEditCategory(null)
     setNome('')
-    setCor('#059669')
+    setCor('#00a8cc')
     setOpenModal(true)
   }
 
   const handleOpenEdit = (cat: ExpenseCategory) => {
     setEditCategory(cat)
     setNome(cat.nome)
-    setCor(cat.cor || '#059669')
+    setCor(cat.cor || '#00a8cc')
     setOpenModal(true)
   }
 
@@ -135,7 +135,7 @@ export const Categorias: React.FC = () => {
 
         <Button
           onClick={handleOpenCreate}
-          className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs gap-1.5 shadow-sm"
+          className="bg-[#0a2540] hover:bg-[#071d33] text-white font-semibold text-xs gap-1.5 shadow-sm"
         >
           <Plus className="h-4 w-4" />
           <span>Nova Categoria</span>
@@ -153,7 +153,7 @@ export const Categorias: React.FC = () => {
               <div className="flex items-center gap-3">
                 <span
                   className="h-4 w-4 rounded-full shrink-0 shadow-sm"
-                  style={{ backgroundColor: cat.cor || '#059669' }}
+                  style={{ backgroundColor: cat.cor || '#00a8cc' }}
                 />
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">{cat.nome}</h3>
@@ -168,7 +168,7 @@ export const Categorias: React.FC = () => {
                   variant="ghost"
                   size="icon"
                   onClick={() => handleOpenEdit(cat)}
-                  className="h-8 w-8 text-slate-400 hover:text-emerald-600"
+                  className="h-8 w-8 text-slate-400 hover:text-cyan-600"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
@@ -232,7 +232,7 @@ export const Categorias: React.FC = () => {
               <Button
                 type="submit"
                 disabled={submitting}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                className="bg-[#0a2540] hover:bg-[#071d33] text-white font-semibold"
               >
                 {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Salvar'}
               </Button>

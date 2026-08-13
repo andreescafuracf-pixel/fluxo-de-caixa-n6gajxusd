@@ -3,8 +3,9 @@ import { useNavigate, Navigate } from 'react-router-dom'
 import pb from '@/lib/pocketbase/client'
 import { useAuth } from '@/contexts/AuthContext'
 import { User } from '@/types'
-import { TrendingUp, Lock, Mail, AlertCircle, Loader2 } from 'lucide-react'
+import { Lock, Mail, AlertCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import logoThreeMed from '@/assets/logo-three-c7496.jpg'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -74,22 +75,26 @@ export const Login: React.FC = () => {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-emerald-900 via-teal-900 to-slate-900 px-4 py-12">
+    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 px-4 py-12">
       {/* Decorative Background Circles */}
-      <div className="absolute top-1/4 left-1/4 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 h-96 w-96 translate-x-1/2 translate-y-1/2 rounded-full bg-teal-500/10 blur-3xl pointer-events-none" />
+      <div className="absolute top-1/4 left-1/4 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
+      <div className="absolute bottom-1/4 right-1/4 h-96 w-96 translate-x-1/2 translate-y-1/2 rounded-full bg-blue-600/10 blur-3xl pointer-events-none" />
 
-      <Card className="z-10 w-full max-w-md border-emerald-800/30 bg-white/95 shadow-2xl backdrop-blur">
+      <Card className="z-10 w-full max-w-md border-slate-800/60 bg-white/95 shadow-2xl backdrop-blur">
         <CardHeader className="space-y-3 text-center pb-2">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/30">
-            <TrendingUp className="h-8 w-8" />
+          <div className="mx-auto flex items-center justify-center p-2 rounded-2xl bg-white shadow-sm border border-slate-100">
+            <img
+              src={logoThreeMed}
+              alt="Three Med Logo"
+              className="h-20 w-auto object-contain max-w-[220px]"
+            />
           </div>
           <div>
-            <CardTitle className="text-2xl font-bold tracking-tight text-slate-900">
+            <CardTitle className="text-xl font-bold tracking-tight text-slate-900">
               DFC — Fluxo de Caixa
             </CardTitle>
-            <CardDescription className="text-xs font-medium text-slate-500 mt-1">
-              Demonstrativo de Fluxo de Caixa Diário
+            <CardDescription className="text-xs font-medium text-slate-500 mt-0.5">
+              Demonstrativo de Fluxo de Caixa Diário • Three Med
             </CardDescription>
           </div>
         </CardHeader>
@@ -112,10 +117,10 @@ export const Login: React.FC = () => {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="exemplo@empresa.com.br"
+                  placeholder="exemplo@threemed.com.br"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="pl-9 h-10 border-slate-200 focus-visible:ring-emerald-500 text-sm"
+                  className="pl-9 h-10 border-slate-200 focus-visible:ring-cyan-500 text-sm"
                   autoComplete="email"
                 />
               </div>
@@ -133,7 +138,7 @@ export const Login: React.FC = () => {
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="pl-9 h-10 border-slate-200 focus-visible:ring-emerald-500 text-sm"
+                  className="pl-9 h-10 border-slate-200 focus-visible:ring-cyan-500 text-sm"
                   autoComplete="current-password"
                 />
               </div>
@@ -142,7 +147,7 @@ export const Login: React.FC = () => {
             <Button
               type="submit"
               disabled={loading}
-              className="mt-2 w-full h-10 bg-emerald-600 font-semibold hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20"
+              className="mt-2 w-full h-10 bg-gradient-to-r from-[#0a2540] to-cyan-700 font-semibold hover:from-[#071d33] hover:to-cyan-800 text-white shadow-md shadow-cyan-900/20 transition-all"
             >
               {loading ? (
                 <>

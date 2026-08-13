@@ -17,9 +17,9 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  TrendingUp,
   Wallet,
 } from 'lucide-react'
+import logoThreeMed from '@/assets/logo-three-c7496.jpg'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -120,21 +120,18 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
         {/* Header/Logo */}
         <div
           className={cn(
-            'flex items-center gap-3 border-b border-slate-100 p-4',
-            collapsed && 'justify-center p-3',
+            'flex items-center border-b border-slate-100 p-3',
+            collapsed ? 'justify-center p-2' : 'gap-3 px-4 py-3',
           )}
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-200">
-            <TrendingUp className="h-6 w-6" />
-          </div>
-          {!collapsed && (
-            <div className="flex flex-col">
-              <span className="font-bold text-slate-900 tracking-tight text-lg">DFC</span>
-              <span className="text-[11px] font-medium text-emerald-700 uppercase tracking-wider">
-                Fluxo de Caixa
-              </span>
-            </div>
-          )}
+          <img
+            src={logoThreeMed}
+            alt="Three Med Logo"
+            className={cn(
+              'object-contain transition-all',
+              collapsed ? 'h-8 w-8 object-cover rounded' : 'h-12 w-auto max-w-[170px]',
+            )}
+          />
         </div>
 
         {/* Navigation Items */}
@@ -150,17 +147,14 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                 className={cn(
                   'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
                   isActive
-                    ? 'bg-emerald-50 text-emerald-700 font-semibold border-l-4 border-emerald-600'
+                    ? 'bg-cyan-50/80 text-cyan-950 font-semibold border-l-4 border-[#0a2540]'
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
                   collapsed && 'justify-center px-2',
                 )}
                 title={collapsed ? item.title : undefined}
               >
                 <Icon
-                  className={cn(
-                    'h-5 w-5 shrink-0',
-                    isActive ? 'text-emerald-600' : 'text-slate-400',
-                  )}
+                  className={cn('h-5 w-5 shrink-0', isActive ? 'text-cyan-700' : 'text-slate-400')}
                 />
                 {!collapsed && <span>{item.title}</span>}
               </Link>
@@ -177,7 +171,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
             collapsed && 'justify-center p-2',
           )}
         >
-          <Avatar className="h-9 w-9 border border-emerald-200 bg-emerald-100 text-emerald-800 font-semibold">
+          <Avatar className="h-9 w-9 border border-cyan-200 bg-cyan-100 text-[#0a2540] font-semibold">
             <AvatarFallback>{getInitials(user?.name)}</AvatarFallback>
           </Avatar>
           {!collapsed && (
@@ -191,7 +185,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                   variant={isMaster ? 'default' : 'secondary'}
                   className={cn(
                     'text-[9px] px-1.5 py-0',
-                    isMaster ? 'bg-emerald-600' : 'bg-slate-200 text-slate-700',
+                    isMaster ? 'bg-[#0a2540] text-white' : 'bg-slate-200 text-slate-700',
                   )}
                 >
                   {isMaster ? 'MASTER' : 'BÁSICO'}
@@ -268,12 +262,12 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                 className={cn(
                   'flex items-center gap-2 rounded-full px-3 py-1.5 text-xs md:text-sm font-semibold transition-all hover:scale-105 shadow-sm border',
                   (balance ?? 0) >= 0
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                    ? 'bg-cyan-50 text-cyan-900 border-cyan-200 hover:bg-cyan-100'
                     : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100',
                 )}
                 title="Clique para ver planilhas de caixa"
               >
-                <Wallet className="h-4 w-4" />
+                <Wallet className="h-4 w-4 text-cyan-700" />
                 <span>Saldo:</span>
                 <span>{balanceLoading ? '...' : formatBRL(balance ?? 0)}</span>
               </button>
@@ -284,7 +278,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               <Button
                 onClick={() => navigate('/novo-lancamento')}
                 size="sm"
-                className="bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm gap-1.5"
+                className="bg-gradient-to-r from-[#0a2540] to-cyan-700 text-white hover:from-[#071d33] hover:to-cyan-800 shadow-sm gap-1.5"
               >
                 <PlusCircle className="h-4 w-4" />
                 <span className="hidden sm:inline">Novo Lançamento</span>

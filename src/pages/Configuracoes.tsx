@@ -161,7 +161,7 @@ export const Configuracoes: React.FC = () => {
               <Button
                 type="submit"
                 disabled={submitting}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-md"
+                className="bg-[#0a2540] hover:bg-[#071d33] text-white font-semibold shadow-md"
               >
                 {submitting ? (
                   <>

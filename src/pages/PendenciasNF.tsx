@@ -238,7 +238,7 @@ export const PendenciasNF: React.FC = () => {
                           <Button
                             size="sm"
                             onClick={() => handleOpenEmitir(t)}
-                            className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs gap-1.5 shadow-sm"
+                            className="h-8 bg-[#0a2540] hover:bg-[#071d33] text-white font-semibold text-xs gap-1.5 shadow-sm"
                           >
                             <FileCheck className="h-3.5 w-3.5" />
                             <span>Marcar como Emitida</span>
@@ -314,7 +314,7 @@ export const PendenciasNF: React.FC = () => {
                 <Button
                   type="submit"
                   disabled={submitting}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                  className="bg-[#0a2540] hover:bg-[#071d33] text-white font-semibold"
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Confirmar Emissão'}
                 </Button>

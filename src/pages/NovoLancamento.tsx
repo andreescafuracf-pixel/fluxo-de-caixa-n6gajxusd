@@ -274,13 +274,13 @@ export const NovoLancamento: React.FC = () => {
   if (isSuccess) {
     return (
       <div className="mx-auto max-w-xl py-12 text-center">
-        <Card className="border-emerald-200 bg-emerald-50/50 shadow-lg">
+        <Card className="border-cyan-200 bg-cyan-50/40 shadow-lg">
           <CardContent className="pt-8 pb-8 space-y-4">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-cyan-100 text-[#0a2540]">
               <CheckCircle2 className="h-10 w-10" />
             </div>
-            <h2 className="text-2xl font-bold text-emerald-950">Lançamento Salvo!</h2>
-            <p className="text-sm text-emerald-800">
+            <h2 className="text-2xl font-bold text-[#0a2540]">Lançamento Salvo!</h2>
+            <p className="text-sm text-cyan-950">
               O lançamento de {tipo === 'entrada' ? 'Entrada' : 'Saída'} foi registrado no banco de
               dados.
             </p>
@@ -288,7 +288,7 @@ export const NovoLancamento: React.FC = () => {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
               <Button
                 onClick={resetForm}
-                className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                className="w-full sm:w-auto bg-[#0a2540] hover:bg-[#071d33] text-white font-semibold"
               >
                 Fazer novo lançamento
               </Button>
@@ -296,7 +296,7 @@ export const NovoLancamento: React.FC = () => {
                 <Button
                   variant="outline"
                   onClick={() => navigate('/planilhas')}
-                  className="w-full sm:w-auto border-emerald-300 text-emerald-900 hover:bg-emerald-100"
+                  className="w-full sm:w-auto border-cyan-300 text-[#0a2540] hover:bg-cyan-100"
                 >
                   Ver planilhas de caixa
                 </Button>
@@ -353,12 +353,12 @@ export const NovoLancamento: React.FC = () => {
             <button
               type="button"
               onClick={() => handleSelectTipo('entrada')}
-              className="group relative flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-slate-200 bg-white hover:border-emerald-500 hover:bg-emerald-50/30 transition-all text-center shadow-sm hover:shadow-md cursor-pointer"
+              className="group relative flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-slate-200 bg-white hover:border-cyan-500 hover:bg-cyan-50/40 transition-all text-center shadow-sm hover:shadow-md cursor-pointer"
             >
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 group-hover:scale-110 transition-transform mb-4">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-100 text-cyan-800 group-hover:scale-110 transition-transform mb-4">
                 <ArrowDownCircle className="h-10 w-10" />
               </div>
-              <span className="text-lg font-bold text-slate-900 group-hover:text-emerald-700">
+              <span className="text-lg font-bold text-slate-900 group-hover:text-[#0a2540]">
                 Entrada de Dinheiro
               </span>
               <span className="text-xs text-slate-500 mt-1">
@@ -398,7 +398,7 @@ export const NovoLancamento: React.FC = () => {
                   className={cn(
                     'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider',
                     tipo === 'entrada'
-                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                      ? 'bg-cyan-100 text-cyan-950 border border-cyan-300'
                       : 'bg-rose-100 text-rose-800 border border-rose-300',
                   )}
                 >
@@ -435,7 +435,7 @@ export const NovoLancamento: React.FC = () => {
                         />
                         <Label
                           htmlFor="rec-particular"
-                          className="flex items-center justify-center rounded-lg border-2 border-slate-200 bg-white p-3 text-xs font-medium text-slate-700 hover:bg-slate-50 peer-data-[state=checked]:border-emerald-600 peer-data-[state=checked]:bg-emerald-50 peer-data-[state=checked]:text-emerald-900 cursor-pointer text-center"
+                          className="flex items-center justify-center rounded-lg border-2 border-slate-200 bg-white p-3 text-xs font-medium text-slate-700 hover:bg-slate-50 peer-data-[state=checked]:border-[#0a2540] peer-data-[state=checked]:bg-cyan-50 peer-data-[state=checked]:text-[#0a2540] cursor-pointer text-center"
                         >
                           Particular
                         </Label>
@@ -448,7 +448,7 @@ export const NovoLancamento: React.FC = () => {
                         />
                         <Label
                           htmlFor="rec-plano"
-                          className="flex items-center justify-center rounded-lg border-2 border-slate-200 bg-white p-3 text-xs font-medium text-slate-700 hover:bg-slate-50 peer-data-[state=checked]:border-emerald-600 peer-data-[state=checked]:bg-emerald-50 peer-data-[state=checked]:text-emerald-900 cursor-pointer text-center"
+                          className="flex items-center justify-center rounded-lg border-2 border-slate-200 bg-white p-3 text-xs font-medium text-slate-700 hover:bg-slate-50 peer-data-[state=checked]:border-[#0a2540] peer-data-[state=checked]:bg-cyan-50 peer-data-[state=checked]:text-[#0a2540] cursor-pointer text-center"
                         >
                           Plano de Saúde
                         </Label>
@@ -457,7 +457,7 @@ export const NovoLancamento: React.FC = () => {
                         <RadioGroupItem value="outros" id="rec-outros" className="peer sr-only" />
                         <Label
                           htmlFor="rec-outros"
-                          className="flex items-center justify-center rounded-lg border-2 border-slate-200 bg-white p-3 text-xs font-medium text-slate-700 hover:bg-slate-50 peer-data-[state=checked]:border-emerald-600 peer-data-[state=checked]:bg-emerald-50 peer-data-[state=checked]:text-emerald-900 cursor-pointer text-center"
+                          className="flex items-center justify-center rounded-lg border-2 border-slate-200 bg-white p-3 text-xs font-medium text-slate-700 hover:bg-slate-50 peer-data-[state=checked]:border-[#0a2540] peer-data-[state=checked]:bg-cyan-50 peer-data-[state=checked]:text-[#0a2540] cursor-pointer text-center"
                         >
                           Outros
                         </Label>
@@ -619,7 +619,7 @@ export const NovoLancamento: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setOpenNewCategory(true)}
-                          className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
+                          className="text-xs font-semibold text-cyan-700 hover:text-cyan-800 flex items-center gap-1"
                         >
                           <Plus className="h-3.5 w-3.5" /> Nova Categoria
                         </button>
@@ -900,7 +900,7 @@ export const NovoLancamento: React.FC = () => {
                   className={cn(
                     'text-white font-semibold shadow-md',
                     tipo === 'entrada'
-                      ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'
+                      ? 'bg-[#0a2540] hover:bg-[#071d33] shadow-cyan-900/20'
                       : 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/20',
                   )}
                 >
@@ -961,7 +961,7 @@ export const NovoLancamento: React.FC = () => {
             <Button
               onClick={handleCreateCategory}
               disabled={savingCategory || !newCatName.trim()}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="bg-[#0a2540] hover:bg-[#071d33] text-white"
             >
               {savingCategory ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Salvar Categoria'}
             </Button>
