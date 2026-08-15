@@ -47,9 +47,9 @@ export const Login: React.FC = () => {
     setLoading(true)
 
     try {
-      // Authentication is done by name + password via the custom backend
-      // route (/api/login-by-name). The backend verifies the password and
-      // returns a standard PocketBase auth token + record.
+      // Authentication by name + password: the auth context looks up the
+      // user by `name` and then authenticates with the standard PocketBase
+      // password flow using that user's email.
       const { record } = await loginByName(nome.trim(), password)
 
       if (record.role === 'master') {

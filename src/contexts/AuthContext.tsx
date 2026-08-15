@@ -44,20 +44,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }
 
   const loginByName = async (nome: string, password: string) => {
-    // Calls the custom backend route that authenticates by the `name`
-    // field (unique on users) + password, returning a standard PocketBase
-    // auth response (token + record) which the SDK stores automatically.
-    const res = await pb.send('/api/login-by-name', {
-      method: 'POST',
-      body: { nome, password },
-    })
+    // Two-step login by name (no custom route needed):
+    // 1. find the user record in `users` filtering by the `name` field
+    // 2. authenticate with the standard PocketBase password flow using
+    //    that user's email — the SDK stores the token/record automatically.
+    let userIdentity: string
+    try {
+      const found = await pb
+        .collection('users')
+        .getFirstListItem(`name="${nome.replace(/"/g, '')}"`)
+      if (!found.email) {
+        throw new Error('Usuário sem email cadastrado.')
+      }
+      userIdentity = found.email
+    } catch {
+      throw new Error('Nome ou senha incorretos. Verifique suas credenciais.')
+    }
 
-    // PocketBase JS SDK: persist the returned token/record the same way
-    // authWithPassword does, so the authStore is populated and the token
-    // is sent on subsequent requests.
-    pb.authStore.save(res.token, res.record)
+    const authRes = await pb.collection('users').authWithPassword(userIdentity, password)
 
-    const record = res.record as unknown as User
+    const record = authRes.record as unknown as User
     setUser(record)
     return { record }
   }
