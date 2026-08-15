@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useNavigate, Navigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
-import { Lock, User, AlertCircle, Loader2 } from 'lucide-react'
+import { Lock, Mail, AlertCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import logoThreeMed from '@/assets/logo-three-c7496.jpg'
 import { Input } from '@/components/ui/input'
@@ -17,10 +17,10 @@ import {
 import { Alert, AlertDescription } from '@/components/ui/alert'
 
 export const Login: React.FC = () => {
-  const { user, loginByName } = useAuth()
+  const { user, login } = useAuth()
   const navigate = useNavigate()
 
-  const [nome, setNome] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -34,8 +34,8 @@ export const Login: React.FC = () => {
     e.preventDefault()
     setError(null)
 
-    if (!nome) {
-      setError('Por favor, informe seu nome.')
+    if (!email) {
+      setError('Por favor, informe seu email.')
       return
     }
 
@@ -47,10 +47,7 @@ export const Login: React.FC = () => {
     setLoading(true)
 
     try {
-      // Authentication by name + password: the auth context looks up the
-      // user by `name` and then authenticates with the standard PocketBase
-      // password flow using that user's email.
-      const { record } = await loginByName(nome.trim(), password)
+      const { record } = await login(email.trim(), password)
 
       if (record.role === 'master') {
         navigate('/dashboard')
@@ -59,7 +56,7 @@ export const Login: React.FC = () => {
       }
     } catch (err: unknown) {
       console.error('Login error:', err)
-      setError('Nome ou senha incorretos. Verifique suas credenciais.')
+      setError('Email ou senha incorretos. Verifique suas credenciais.')
     } finally {
       setLoading(false)
     }
@@ -100,17 +97,17 @@ export const Login: React.FC = () => {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="nome" className="text-xs font-semibold text-slate-700">
-                Nome
+              <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
+                Email
               </Label>
               <div className="relative">
-                <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                 <Input
-                  id="nome"
-                  type="text"
-                  placeholder="Digite seu nome"
-                  value={nome}
-                  onChange={(e) => setNome(e.target.value)}
+                  id="email"
+                  type="email"
+                  placeholder="Digite seu email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   className="pl-9 h-10 border-slate-200 focus-visible:ring-cyan-500 text-sm"
                   autoComplete="username"
                 />

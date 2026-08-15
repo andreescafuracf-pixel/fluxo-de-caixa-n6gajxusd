@@ -72,13 +72,13 @@ export const Usuarios: React.FC = () => {
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newName) return
+    if (!newEmail || !newName) return
 
     setSubmitting(true)
     try {
       await userService.createUser({
         name: newName.trim(),
-        email: newEmail.trim() || undefined,
+        email: newEmail.trim(),
         role: newRole,
       })
 
@@ -100,7 +100,7 @@ export const Usuarios: React.FC = () => {
       toast({
         title:
           msg.includes('unique') || msg.includes('únic')
-            ? 'Já existe um usuário com esse nome.'
+            ? 'Já existe um usuário com esse email.'
             : 'Erro ao criar usuário',
         variant: 'destructive',
       })
@@ -162,8 +162,8 @@ export const Usuarios: React.FC = () => {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-slate-100 text-slate-700 uppercase font-semibold text-[11px] border-b border-slate-200">
-                <th className="p-3">Nome / Usuário</th>
-                <th className="p-3">E-mail (opcional)</th>
+                <th className="p-3">Nome</th>
+                <th className="p-3">E-mail</th>
                 <th className="p-3">Papel de Acesso</th>
                 <th className="p-3 text-center">Status</th>
                 <th className="p-3">Criado em</th>
@@ -264,6 +264,23 @@ export const Usuarios: React.FC = () => {
 
           <form onSubmit={handleCreateUser} className="space-y-4 py-2">
             <div className="space-y-1.5">
+              <Label htmlFor="user-email" className="text-xs font-semibold">
+                E-mail <span className="text-rose-500">*</span>
+              </Label>
+              <Input
+                id="user-email"
+                type="email"
+                placeholder="exemplo@clinica.com.br"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                required
+              />
+              <p className="text-[11px] text-slate-500">
+                O email é o identificador de login do usuário e deve ser único no sistema.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
               <Label htmlFor="user-name" className="text-xs font-semibold">
                 Nome <span className="text-rose-500">*</span>
               </Label>
@@ -274,27 +291,7 @@ export const Usuarios: React.FC = () => {
                 onChange={(e) => setNewName(e.target.value)}
                 required
               />
-              <p className="text-[11px] text-slate-500">
-                O nome é o identificador de login do usuário e deve ser único no sistema.
-              </p>
             </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="user-email" className="text-xs font-semibold">
-                E-mail (opcional)
-              </Label>
-              <Input
-                id="user-email"
-                type="email"
-                placeholder="exemplo@clinica.com.br"
-                value={newEmail}
-                onChange={(e) => setNewEmail(e.target.value)}
-              />
-              <p className="text-[11px] text-slate-500">
-                Campo opcional — útil para recuperação de senha futura.
-              </p>
-            </div>
-
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold">Papel de Acesso</Label>
               <Select value={newRole} onValueChange={(v) => setNewRole(v as UserRole)}>

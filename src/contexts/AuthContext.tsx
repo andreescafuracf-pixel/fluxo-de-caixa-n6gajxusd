@@ -6,8 +6,7 @@ interface AuthContextType {
   user: User | null
   role: 'basic' | 'master' | null
   isLoading: boolean
-  login: (token: string, record: User) => void
-  loginByName: (nome: string, password: string) => Promise<{ record: User }>
+  login: (email: string, password: string) => Promise<{ record: User }>
   logout: () => void
 }
 
@@ -39,30 +38,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [])
 
-  const login = (_token: string, record: User) => {
-    setUser(record)
-  }
-
-  const loginByName = async (nome: string, password: string) => {
-    // Two-step login by name (no custom route needed):
-    // 1. find the user record in `users` filtering by the `name` field
-    // 2. authenticate with the standard PocketBase password flow using
-    //    that user's email — the SDK stores the token/record automatically.
-    let userIdentity: string
-    try {
-      const found = await pb
-        .collection('users')
-        .getFirstListItem(`name="${nome.replace(/"/g, '')}"`)
-      if (!found.email) {
-        throw new Error('Usuário sem email cadastrado.')
-      }
-      userIdentity = found.email
-    } catch {
-      throw new Error('Nome ou senha incorretos. Verifique suas credenciais.')
-    }
-
-    const authRes = await pb.collection('users').authWithPassword(userIdentity, password)
-
+  const login = async (email: string, password: string) => {
+    const authRes = await pb.collection('users').authWithPassword(email, password)
     const record = authRes.record as unknown as User
     setUser(record)
     return { record }
@@ -76,7 +53,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const role = user ? user.role || 'basic' : null
 
   return (
-    <AuthContext.Provider value={{ user, role, isLoading, login, loginByName, logout }}>
+    <AuthContext.Provider value={{ user, role, isLoading, login, logout }}>
       {children}
     </AuthContext.Provider>
   )

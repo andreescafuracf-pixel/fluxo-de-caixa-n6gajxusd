@@ -179,6 +179,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               <span className="truncate text-xs font-semibold text-slate-900">
                 {user?.name || 'Usuário'}
               </span>
+              <span className="truncate text-[11px] text-slate-500">{user?.email || '—'}</span>
               <span className="truncate text-[11px] text-slate-500">
                 {isMaster ? 'Administrador Master' : 'Colaborador'}
               </span>
