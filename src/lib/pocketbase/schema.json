@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-13T21:57:37.428Z",
+  "generatedAt": "2026-08-15T14:44:57.448Z",
   "collections": [
     {
       "name": "users",
@@ -54,7 +54,8 @@
       ],
       "indexes": [
         "CREATE UNIQUE INDEX `idx_tokenKey__pb_users_auth_` ON `users` (`tokenKey`)",
-        "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''"
+        "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''",
+        "CREATE UNIQUE INDEX `idx_users_name_unique` ON `users` (name) WHERE name != ''"
       ]
     },
     {

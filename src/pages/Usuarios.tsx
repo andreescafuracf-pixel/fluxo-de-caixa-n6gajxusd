@@ -72,18 +72,18 @@ export const Usuarios: React.FC = () => {
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newEmail || !newName) return
+    if (!newName) return
 
     setSubmitting(true)
     try {
       await userService.createUser({
-        email: newEmail.trim(),
         name: newName.trim(),
+        email: newEmail.trim() || undefined,
         role: newRole,
       })
 
       toast({
-        title: 'Usuário convidado com sucesso!',
+        title: 'Usuário criado com sucesso!',
         description: `A conta para ${newName} foi criada com a senha padrão Skip@Pass.`,
       })
 
@@ -91,9 +91,19 @@ export const Usuarios: React.FC = () => {
       setNewEmail('')
       setNewName('')
       await loadUsers()
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err)
-      toast({ title: 'Erro ao criar usuário', variant: 'destructive' })
+      const msg =
+        err && typeof err === 'object' && 'message' in err
+          ? String((err as { message?: unknown }).message)
+          : ''
+      toast({
+        title:
+          msg.includes('unique') || msg.includes('únic')
+            ? 'Já existe um usuário com esse nome.'
+            : 'Erro ao criar usuário',
+        variant: 'destructive',
+      })
     } finally {
       setSubmitting(false)
     }
@@ -153,7 +163,7 @@ export const Usuarios: React.FC = () => {
             <thead>
               <tr className="bg-slate-100 text-slate-700 uppercase font-semibold text-[11px] border-b border-slate-200">
                 <th className="p-3">Nome / Usuário</th>
-                <th className="p-3">E-mail</th>
+                <th className="p-3">E-mail (opcional)</th>
                 <th className="p-3">Papel de Acesso</th>
                 <th className="p-3 text-center">Status</th>
                 <th className="p-3">Criado em</th>
@@ -176,7 +186,7 @@ export const Usuarios: React.FC = () => {
                         </span>
                       )}
                     </td>
-                    <td className="p-3 text-slate-600 font-mono">{u.email}</td>
+                    <td className="p-3 text-slate-600 font-mono">{u.email || '—'}</td>
                     <td className="p-3">
                       <Badge
                         className={
@@ -255,7 +265,7 @@ export const Usuarios: React.FC = () => {
           <form onSubmit={handleCreateUser} className="space-y-4 py-2">
             <div className="space-y-1.5">
               <Label htmlFor="user-name" className="text-xs font-semibold">
-                Nome Completo
+                Nome <span className="text-rose-500">*</span>
               </Label>
               <Input
                 id="user-name"
@@ -264,11 +274,14 @@ export const Usuarios: React.FC = () => {
                 onChange={(e) => setNewName(e.target.value)}
                 required
               />
+              <p className="text-[11px] text-slate-500">
+                O nome é o identificador de login do usuário e deve ser único no sistema.
+              </p>
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="user-email" className="text-xs font-semibold">
-                E-mail
+                E-mail (opcional)
               </Label>
               <Input
                 id="user-email"
@@ -276,8 +289,10 @@ export const Usuarios: React.FC = () => {
                 placeholder="exemplo@clinica.com.br"
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
-                required
               />
+              <p className="text-[11px] text-slate-500">
+                Campo opcional — útil para recuperação de senha futura.
+              </p>
             </div>
 
             <div className="space-y-1.5">

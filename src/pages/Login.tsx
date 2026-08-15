@@ -1,9 +1,7 @@
 import React, { useState } from 'react'
 import { useNavigate, Navigate } from 'react-router-dom'
-import pb from '@/lib/pocketbase/client'
 import { useAuth } from '@/contexts/AuthContext'
-import { User } from '@/types'
-import { Lock, Mail, AlertCircle, Loader2 } from 'lucide-react'
+import { Lock, User, AlertCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import logoThreeMed from '@/assets/logo-three-c7496.jpg'
 import { Input } from '@/components/ui/input'
@@ -19,10 +17,10 @@ import {
 import { Alert, AlertDescription } from '@/components/ui/alert'
 
 export const Login: React.FC = () => {
-  const { user, login } = useAuth()
+  const { user, loginByName } = useAuth()
   const navigate = useNavigate()
 
-  const [email, setEmail] = useState('')
+  const [nome, setNome] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -36,8 +34,8 @@ export const Login: React.FC = () => {
     e.preventDefault()
     setError(null)
 
-    if (!email) {
-      setError('Por favor, informe seu e-mail.')
+    if (!nome) {
+      setError('Por favor, informe seu nome.')
       return
     }
 
@@ -49,17 +47,10 @@ export const Login: React.FC = () => {
     setLoading(true)
 
     try {
-      const authData = await pb.collection('users').authWithPassword(email, password)
-      const record = authData.record as unknown as User
-
-      if (record.ativo === false) {
-        setError('Esta conta de usuário foi desativada pelo administrador.')
-        pb.authStore.clear()
-        setLoading(false)
-        return
-      }
-
-      login(authData.token, record)
+      // Authentication is done by name + password via the custom backend
+      // route (/api/login-by-name). The backend verifies the password and
+      // returns a standard PocketBase auth token + record.
+      const { record } = await loginByName(nome.trim(), password)
 
       if (record.role === 'master') {
         navigate('/dashboard')
@@ -68,7 +59,7 @@ export const Login: React.FC = () => {
       }
     } catch (err: unknown) {
       console.error('Login error:', err)
-      setError('E-mail ou senha incorretos. Verifique suas credenciais.')
+      setError('Nome ou senha incorretos. Verifique suas credenciais.')
     } finally {
       setLoading(false)
     }
@@ -109,19 +100,19 @@ export const Login: React.FC = () => {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
-                E-mail institucional
+              <Label htmlFor="nome" className="text-xs font-semibold text-slate-700">
+                Nome
               </Label>
               <div className="relative">
-                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                 <Input
-                  id="email"
-                  type="email"
-                  placeholder="exemplo@threemed.com.br"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  id="nome"
+                  type="text"
+                  placeholder="Digite seu nome"
+                  value={nome}
+                  onChange={(e) => setNome(e.target.value)}
                   className="pl-9 h-10 border-slate-200 focus-visible:ring-cyan-500 text-sm"
-                  autoComplete="email"
+                  autoComplete="username"
                 />
               </div>
             </div>
@@ -155,7 +146,7 @@ export const Login: React.FC = () => {
                   Autenticando...
                 </>
               ) : (
-                'Entrar no Sistema'
+                'Entrar'
               )}
             </Button>
           </form>

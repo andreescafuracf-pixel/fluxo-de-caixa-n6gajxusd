@@ -7,6 +7,7 @@ interface AuthContextType {
   role: 'basic' | 'master' | null
   isLoading: boolean
   login: (token: string, record: User) => void
+  loginByName: (nome: string, password: string) => Promise<{ record: User }>
   logout: () => void
 }
 
@@ -42,6 +43,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(record)
   }
 
+  const loginByName = async (nome: string, password: string) => {
+    // Calls the custom backend route that authenticates by the `name`
+    // field (unique on users) + password, returning a standard PocketBase
+    // auth response (token + record) which the SDK stores automatically.
+    const res = await pb.send('/api/login-by-name', {
+      method: 'POST',
+      body: { nome, password },
+    })
+
+    // PocketBase JS SDK: persist the returned token/record the same way
+    // authWithPassword does, so the authStore is populated and the token
+    // is sent on subsequent requests.
+    pb.authStore.save(res.token, res.record)
+
+    const record = res.record as unknown as User
+    setUser(record)
+    return { record }
+  }
+
   const logout = () => {
     pb.authStore.clear()
     setUser(null)
@@ -50,7 +70,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const role = user ? user.role || 'basic' : null
 
   return (
-    <AuthContext.Provider value={{ user, role, isLoading, login, logout }}>
+    <AuthContext.Provider value={{ user, role, isLoading, login, loginByName, logout }}>
       {children}
     </AuthContext.Provider>
   )

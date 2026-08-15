@@ -105,13 +105,27 @@ export const userService = {
   },
 
   async createUser(data: {
-    email: string
     name: string
+    email?: string
     role: 'basic' | 'master'
     password?: string
   }): Promise<User> {
+    // PocketBase requires a unique email for auth records. Since login is
+    // done by `name`, email is optional on the UI — when omitted we generate
+    // a deterministic, unique placeholder from the name so the record can be
+    // created without collisions.
+    const email =
+      data.email && data.email.trim() !== ''
+        ? data.email.trim()
+        : `nome+${data.name
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '.')}@local.fluxodecaixa`
+
     return await pb.collection('users').create<User>({
       ...data,
+      email,
+      emailVisibility: false,
       password: data.password || 'Skip@Pass',
       passwordConfirm: data.password || 'Skip@Pass',
       ativo: true,
