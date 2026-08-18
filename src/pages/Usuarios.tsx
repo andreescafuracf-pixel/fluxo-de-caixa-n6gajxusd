@@ -12,6 +12,7 @@ import {
   UserX,
   Loader2,
   AlertTriangle,
+  Trash2,
 } from 'lucide-react'
 
 import { Card, CardContent } from '@/components/ui/card'
@@ -53,6 +54,10 @@ export const Usuarios: React.FC = () => {
   // Modal Role Change
   const [roleChangeUser, setRoleChangeUser] = useState<User | null>(null)
   const [targetRole, setTargetRole] = useState<UserRole>('basic')
+
+  // Modal Delete
+  const [deleteUser, setDeleteUser] = useState<User | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     loadUsers()
@@ -133,6 +138,25 @@ export const Usuarios: React.FC = () => {
     } catch (err) {
       console.error(err)
       toast({ title: 'Erro ao alterar status do usuário', variant: 'destructive' })
+    }
+  }
+
+  const handleDeleteUser = async () => {
+    if (!deleteUser) return
+    setDeleting(true)
+    try {
+      await userService.delete(deleteUser.id)
+      toast({
+        title: 'Usuário excluído com sucesso!',
+        description: `A conta de ${deleteUser.name || deleteUser.email} foi removida.`,
+      })
+      setDeleteUser(null)
+      await loadUsers()
+    } catch (err) {
+      console.error(err)
+      toast({ title: 'Erro ao excluir usuário', variant: 'destructive' })
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -241,6 +265,16 @@ export const Usuarios: React.FC = () => {
                             >
                               {isAtivo ? 'Desativar' : 'Ativar'}
                             </Button>
+
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setDeleteUser(u)}
+                              className="h-7 w-7 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                              title="Excluir usuário"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
                           </>
                         )}
                       </div>
@@ -324,6 +358,51 @@ export const Usuarios: React.FC = () => {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* DELETE USER CONFIRMATION */}
+      <Dialog open={!!deleteUser} onOpenChange={(open) => !open && setDeleteUser(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-rose-600" />
+              Excluir Usuário
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Tem certeza que deseja excluir o usuário{' '}
+              <strong>{deleteUser?.name || deleteUser?.email}</strong>? Esta ação não pode ser
+              desfeita.
+            </DialogDescription>
+          </DialogHeader>
+
+          {deleteUser && (
+            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-1">
+              <p>
+                <strong>Nome:</strong> {deleteUser.name || '—'}
+              </p>
+              <p>
+                <strong>E-mail:</strong> {deleteUser.email || '—'}
+              </p>
+              <p>
+                <strong>Papel:</strong> {deleteUser.role === 'master' ? 'MASTER' : 'BÁSICO'}
+              </p>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteUser(null)} disabled={deleting}>
+              Cancelar
+            </Button>
+            <Button variant="destructive" onClick={handleDeleteUser} disabled={deleting}>
+              {deleting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4 mr-1" />
+              )}
+              Excluir Usuário
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

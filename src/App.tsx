@@ -16,6 +16,7 @@ import { Categorias } from '@/pages/Categorias'
 import { Usuarios } from '@/pages/Usuarios'
 import { Auditoria } from '@/pages/Auditoria'
 import { Configuracoes } from '@/pages/Configuracoes'
+import { Perfil } from '@/pages/Perfil'
 import NotFound from '@/pages/NotFound'
 
 export function App() {
@@ -33,6 +34,14 @@ export function App() {
               element={
                 <Layout>
                   <NovoLancamento />
+                </Layout>
+              }
+            />
+            <Route
+              path="/perfil"
+              element={
+                <Layout>
+                  <Perfil />
                 </Layout>
               }
             />

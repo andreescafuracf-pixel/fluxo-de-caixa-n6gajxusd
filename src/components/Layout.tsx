@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   Settings as SettingsIcon,
   LogOut,
+  UserCircle,
   Menu,
   X,
   ChevronLeft,
@@ -94,6 +95,12 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       path: '/configuracoes',
       icon: SettingsIcon,
       roles: ['master'],
+    },
+    {
+      title: 'Meu Perfil',
+      path: '/perfil',
+      icon: UserCircle,
+      roles: ['basic', 'master'],
     },
   ]
 

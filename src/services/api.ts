@@ -118,6 +118,10 @@ export const userService = {
       ativo: true,
     })
   },
+
+  async delete(id: string): Promise<boolean> {
+    return await pb.collection('users').delete(id)
+  },
 }
 
 export const auditService = {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { transactionService, categoryService, settingsService } from '@/services/api'
-import { Transaction, ExpenseCategory, Settings } from '@/types'
+import { transactionService, categoryService, settingsService, userService } from '@/services/api'
+import { Transaction, ExpenseCategory, Settings, User } from '@/types'
 import { formatBRL, formatDateBR } from '@/hooks/use-current-balance'
 import { useRealtime } from '@/hooks/use-realtime'
 import { exportToExcel, exportToPDF } from '@/lib/exportUtils'
@@ -52,6 +52,7 @@ export const Planilhas: React.FC = () => {
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [settings, setSettings] = useState<Settings | null>(null)
+  const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState<boolean>(true)
 
   // Filters State
@@ -63,6 +64,7 @@ export const Planilhas: React.FC = () => {
   const [selectedTipoDespesa, setSelectedTipoDespesa] = useState<string>('todos')
   const [selectedNfStatus, setSelectedNfStatus] = useState<string>('todos')
   const [searchQuery, setSearchQuery] = useState<string>('')
+  const [selectedResponsavel, setSelectedResponsavel] = useState<string>('todos')
 
   // Edit / Delete Modal State
   const [editTx, setEditTx] = useState<Transaction | null>(null)
@@ -76,14 +78,16 @@ export const Planilhas: React.FC = () => {
   const loadData = async () => {
     setLoading(true)
     try {
-      const [txList, catList, sett] = await Promise.all([
+      const [txList, catList, sett, usrList] = await Promise.all([
         transactionService.getAll(),
         categoryService.getAll(),
         settingsService.get(),
+        userService.getAll(),
       ])
       setTransactions(txList)
       setCategories(catList)
       setSettings(sett)
+      setUsers(usrList)
     } catch (err) {
       console.error('Error loading planilhas data', err)
     } finally {
@@ -145,6 +149,9 @@ export const Planilhas: React.FC = () => {
       if (selectedNfStatus === 'pendente' && tx.nf_status !== 'pendente') return false
       if (selectedNfStatus === 'emitida' && tx.nf_status !== 'emitida') return false
 
+      // Responsável filter
+      if (selectedResponsavel !== 'todos' && tx.created_by !== selectedResponsavel) return false
+
       // Search Query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase()
@@ -168,6 +175,7 @@ export const Planilhas: React.FC = () => {
     selectedNfStatus,
     searchQuery,
     categories,
+    selectedResponsavel,
   ])
 
   // Separate Entradas and Saidas
@@ -213,6 +221,7 @@ export const Planilhas: React.FC = () => {
     setSelectedTipoDespesa('todos')
     setSelectedNfStatus('todos')
     setSearchQuery('')
+    setSelectedResponsavel('todos')
   }
 
   const handleUpdateTransaction = async (e: React.FormEvent) => {
@@ -512,6 +521,21 @@ export const Planilhas: React.FC = () => {
                 <SelectItem value="todos">Todos NF</SelectItem>
                 <SelectItem value="pendente">NF Pendente</SelectItem>
                 <SelectItem value="emitida">NF Emitida</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* Responsável */}
+            <Select value={selectedResponsavel} onValueChange={setSelectedResponsavel}>
+              <SelectTrigger className="w-[160px] h-9 text-xs">
+                <SelectValue placeholder="Responsável" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos Responsáveis</SelectItem>
+                {users.map((u) => (
+                  <SelectItem key={u.id} value={u.id}>
+                    {u.name || u.email}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
 
