@@ -265,6 +265,7 @@ export const Planilhas: React.FC = () => {
       'NF Necessária': t.nf_necessaria || '-',
       'Status NF': t.nf_status || '-',
       'Nº NF': t.nf_numero || '-',
+      Responsável: t.expand?.created_by?.name || t.expand?.created_by?.email || '-',
     }))
 
     const saidasData = saidas.map((t) => {
@@ -279,6 +280,7 @@ export const Planilhas: React.FC = () => {
         'Valor (R$)': t.valor,
         'Status NF': t.nf_status || '-',
         'Nº NF': t.nf_numero || '-',
+        Responsável: t.expand?.created_by?.name || t.expand?.created_by?.email || '-',
       }
     })
 
@@ -300,6 +302,7 @@ export const Planilhas: React.FC = () => {
         'Forma Pagto',
         'Valor (R$)',
         'Status NF',
+        'Responsável',
       ]
       const rows = entradas.map((t) => [
         formatDateBR(t.data),
@@ -309,6 +312,7 @@ export const Planilhas: React.FC = () => {
         t.forma_pagamento || '-',
         formatBRL(t.valor),
         t.nf_status || '-',
+        t.expand?.created_by?.name || t.expand?.created_by?.email || '-',
       ])
       exportToPDF('DFC_Entradas', 'Planilha de Entradas de Caixa', headers, rows)
     } else {
@@ -320,6 +324,7 @@ export const Planilhas: React.FC = () => {
         'Vencimento',
         'Valor (R$)',
         'NF',
+        'Responsável',
       ]
       const rows = saidas.map((t) => {
         const catObj = categories.find((c) => c.id === t.categoria)
@@ -331,6 +336,7 @@ export const Planilhas: React.FC = () => {
           t.data_vencimento ? formatDateBR(t.data_vencimento) : '-',
           formatBRL(t.valor),
           t.nf_status || '-',
+          t.expand?.created_by?.name || t.expand?.created_by?.email || '-',
         ]
       })
       exportToPDF('DFC_Saidas', 'Planilha de Saídas e Despesas', headers, rows)
@@ -555,13 +561,14 @@ export const Planilhas: React.FC = () => {
                     <th className="p-3 text-right">Valor</th>
                     <th className="p-3 text-center">Status NF</th>
                     <th className="p-3 text-center">Nº NF</th>
+                    <th className="p-3">Responsável</th>
                     <th className="p-3 text-center">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {entradas.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="p-8 text-center text-slate-500">
+                      <td colSpan={10} className="p-8 text-center text-slate-500">
                         Nenhuma entrada encontrada para os filtros selecionados.
                       </td>
                     </tr>
@@ -612,6 +619,9 @@ export const Planilhas: React.FC = () => {
                           <td className="p-3 text-center font-mono text-slate-600">
                             {t.nf_numero || '-'}
                           </td>
+                          <td className="p-3 whitespace-nowrap text-slate-700">
+                            {t.expand?.created_by?.name || t.expand?.created_by?.email || '-'}
+                          </td>
                           <td className="p-3 text-center whitespace-nowrap">
                             <div className="flex items-center justify-center gap-1">
                               <Button
@@ -645,7 +655,7 @@ export const Planilhas: React.FC = () => {
                     <td className="p-3 text-right text-emerald-700 font-extrabold">
                       {formatBRL(totalEntradas)}
                     </td>
-                    <td colSpan={3} />
+                    <td colSpan={4} />
                   </tr>
                 </tfoot>
               </table>
@@ -668,13 +678,14 @@ export const Planilhas: React.FC = () => {
                     <th className="p-3">Vencimento</th>
                     <th className="p-3 text-right">Valor</th>
                     <th className="p-3 text-center">NF</th>
+                    <th className="p-3">Responsável</th>
                     <th className="p-3 text-center">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {saidas.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="p-8 text-center text-slate-500">
+                      <td colSpan={10} className="p-8 text-center text-slate-500">
                         Nenhuma saída encontrada para os filtros selecionados.
                       </td>
                     </tr>
@@ -740,6 +751,9 @@ export const Planilhas: React.FC = () => {
                               <span className="text-slate-400">Não</span>
                             )}
                           </td>
+                          <td className="p-3 whitespace-nowrap text-slate-700">
+                            {t.expand?.created_by?.name || t.expand?.created_by?.email || '-'}
+                          </td>
                           <td className="p-3 text-center whitespace-nowrap">
                             <div className="flex items-center justify-center gap-1">
                               <Button
@@ -773,7 +787,7 @@ export const Planilhas: React.FC = () => {
                     <td className="p-3 text-right text-rose-700 font-extrabold">
                       {formatBRL(totalSaidas)}
                     </td>
-                    <td colSpan={2} />
+                    <td colSpan={3} />
                   </tr>
                 </tfoot>
               </table>
