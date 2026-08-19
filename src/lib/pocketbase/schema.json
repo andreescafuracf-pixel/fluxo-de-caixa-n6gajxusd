@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-18T18:52:30.503Z",
+  "generatedAt": "2026-08-19T14:11:28.493Z",
   "collections": [
     {
       "name": "users",
@@ -43,7 +43,7 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["basic", "master"]
+          "selectValues": ["basic", "intermediate", "master"]
         },
         {
           "name": "ativo",
@@ -115,8 +115,8 @@
       "name": "transactions",
       "type": "base",
       "apiRules": {
-        "list": "@request.auth.id != '' && (@request.auth.role = 'master' || created_by = @request.auth.id)",
-        "view": "@request.auth.id != '' && (@request.auth.role = 'master' || created_by = @request.auth.id)",
+        "list": "@request.auth.id != '' && (@request.auth.role = 'master' || created_by = @request.auth.id || (@request.auth.role = 'intermediate' && tipo = 'entrada' && tipo_recebimento = 'particular'))",
+        "view": "@request.auth.id != '' && (@request.auth.role = 'master' || created_by = @request.auth.id || (@request.auth.role = 'intermediate' && tipo = 'entrada' && tipo_recebimento = 'particular'))",
         "create": "@request.auth.id != ''",
         "update": "@request.auth.id != '' && @request.auth.role = 'master'",
         "delete": "@request.auth.id != '' && @request.auth.role = 'master'"

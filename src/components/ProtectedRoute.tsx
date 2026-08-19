@@ -1,12 +1,14 @@
 import React from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import { UserRole } from '@/types'
 
 interface ProtectedRouteProps {
-  requiredRole?: 'master'
+  /** When provided, only these roles may access the nested routes. */
+  allowedRoles?: UserRole[]
 }
 
-export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ requiredRole }) => {
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) => {
   const { user, role, isLoading } = useAuth()
 
   if (isLoading) {
@@ -24,8 +26,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ requiredRole }) 
     return <Navigate to="/login" replace />
   }
 
-  if (requiredRole === 'master' && role !== 'master') {
-    return <Navigate to="/novo-lancamento" replace />
+  // Role-based guard: redirect unauthorized roles to a safe page for their role
+  if (allowedRoles && role && !allowedRoles.includes(role)) {
+    const fallback = role === 'intermediate' ? '/dashboard' : '/novo-lancamento'
+    return <Navigate to={fallback} replace />
   }
 
   return <Outlet />

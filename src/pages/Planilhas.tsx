@@ -3,6 +3,7 @@ import { transactionService, categoryService, settingsService, userService } fro
 import { Transaction, ExpenseCategory, Settings, User } from '@/types'
 import { formatBRL, formatDateBR } from '@/hooks/use-current-balance'
 import { useRealtime } from '@/hooks/use-realtime'
+import { useAuth } from '@/contexts/AuthContext'
 import { exportToExcel, exportToPDF } from '@/lib/exportUtils'
 
 import {
@@ -47,6 +48,9 @@ type PeriodPreset = 'dia' | 'semana' | 'mes' | 'ano' | 'custom' | 'todos'
 
 export const Planilhas: React.FC = () => {
   const { toast } = useToast()
+  const { role } = useAuth()
+  // Intermediate profile: only entradas particulares (no saídas, no planos)
+  const lockedToParticular = role === 'intermediate'
 
   const [activeTab, setActiveTab] = useState<'entradas' | 'saidas'>('entradas')
   const [transactions, setTransactions] = useState<Transaction[]>([])
@@ -131,6 +135,11 @@ export const Planilhas: React.FC = () => {
   // Filtered Transactions
   const filteredTransactions = useMemo(() => {
     return transactions.filter((tx) => {
+      // Intermediate profile: only entradas particulares — hide saídas and planos
+      if (lockedToParticular) {
+        if (tx.tipo !== 'entrada') return false
+        if (tx.tipo_recebimento !== 'particular') return false
+      }
       // Date filter
       if (startDate && tx.data < startDate) return false
       if (endDate && tx.data > endDate) return false
@@ -176,6 +185,7 @@ export const Planilhas: React.FC = () => {
     searchQuery,
     categories,
     selectedResponsavel,
+    lockedToParticular,
   ])
 
   // Separate Entradas and Saidas
@@ -277,32 +287,38 @@ export const Planilhas: React.FC = () => {
       Responsável: t.expand?.created_by?.name || t.expand?.created_by?.email || '-',
     }))
 
-    const saidasData = saidas.map((t) => {
-      const catObj = categories.find((c) => c.id === t.categoria)
-      return {
-        Data: formatDateBR(t.data),
-        Categoria: catObj?.nome || '-',
-        Especificação: t.descricao,
-        'Tipo Despesa': t.tipo_despesa || '-',
-        Periodicidade: t.periodicidade || '-',
-        Vencimento: t.data_vencimento ? formatDateBR(t.data_vencimento) : '-',
-        'Valor (R$)': t.valor,
-        'Status NF': t.nf_status || '-',
-        'Nº NF': t.nf_numero || '-',
-        Responsável: t.expand?.created_by?.name || t.expand?.created_by?.email || '-',
-      }
-    })
+    const sheets = [{ name: 'Entradas', data: entradasData }]
 
-    exportToExcel('DFC_Planilha_Caixa', [
-      { name: 'Entradas', data: entradasData },
-      { name: 'Saídas', data: saidasData },
-    ])
+    // Intermediate never sees saídas
+    if (!lockedToParticular) {
+      const saidasData = saidas.map((t) => {
+        const catObj = categories.find((c) => c.id === t.categoria)
+        return {
+          Data: formatDateBR(t.data),
+          Categoria: catObj?.nome || '-',
+          Especificação: t.descricao,
+          'Tipo Despesa': t.tipo_despesa || '-',
+          Periodicidade: t.periodicidade || '-',
+          Vencimento: t.data_vencimento ? formatDateBR(t.data_vencimento) : '-',
+          'Valor (R$)': t.valor,
+          'Status NF': t.nf_status || '-',
+          'Nº NF': t.nf_numero || '-',
+          Responsável: t.expand?.created_by?.name || t.expand?.created_by?.email || '-',
+        }
+      })
+      sheets.push({ name: 'Saídas', data: saidasData })
+    }
+
+    exportToExcel('DFC_Planilha_Caixa', sheets)
 
     toast({ title: 'Planilha exportada com sucesso (Excel)!' })
   }
 
   const handleExportPDF = () => {
-    if (activeTab === 'entradas') {
+    // Intermediate can only export the entradas (particulares) tab
+    const effectiveTab = lockedToParticular ? 'entradas' : activeTab
+
+    if (effectiveTab === 'entradas') {
       const headers = [
         'Data',
         'Tipo',
@@ -323,7 +339,12 @@ export const Planilhas: React.FC = () => {
         t.nf_status || '-',
         t.expand?.created_by?.name || t.expand?.created_by?.email || '-',
       ])
-      exportToPDF('DFC_Entradas', 'Planilha de Entradas de Caixa', headers, rows)
+      exportToPDF(
+        'DFC_Entradas',
+        lockedToParticular ? 'Planilha de Entradas Particulares' : 'Planilha de Entradas de Caixa',
+        headers,
+        rows,
+      )
     } else {
       const headers = [
         'Data',
@@ -386,23 +407,25 @@ export const Planilhas: React.FC = () => {
         </div>
       </div>
 
-      {/* Balance Summary Cards */}
+      {/* Balance Summary Cards — for intermediate, show only Total Entradas Particulares */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-slate-200 bg-white">
-          <CardContent className="p-4">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Saldo Inicial Período
-            </span>
-            <div className="text-xl font-bold text-slate-900 mt-1">
-              {formatBRL(saldoInicialPeriodo)}
-            </div>
-          </CardContent>
-        </Card>
+        {!lockedToParticular && (
+          <Card className="border-slate-200 bg-white">
+            <CardContent className="p-4">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Saldo Inicial Período
+              </span>
+              <div className="text-xl font-bold text-slate-900 mt-1">
+                {formatBRL(saldoInicialPeriodo)}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         <Card className="border-emerald-200 bg-emerald-50/30">
           <CardContent className="p-4">
             <span className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">
-              + Total Entradas
+              {lockedToParticular ? '+ Entradas Particulares' : '+ Total Entradas'}
             </span>
             <div className="text-xl font-bold text-emerald-700 mt-1">
               {formatBRL(totalEntradas)}
@@ -410,37 +433,41 @@ export const Planilhas: React.FC = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-rose-200 bg-rose-50/30">
-          <CardContent className="p-4">
-            <span className="text-xs font-semibold text-rose-700 uppercase tracking-wider">
-              – Total Saídas
-            </span>
-            <div className="text-xl font-bold text-rose-700 mt-1">{formatBRL(totalSaidas)}</div>
-          </CardContent>
-        </Card>
+        {!lockedToParticular && (
+          <Card className="border-rose-200 bg-rose-50/30">
+            <CardContent className="p-4">
+              <span className="text-xs font-semibold text-rose-700 uppercase tracking-wider">
+                – Total Saídas
+              </span>
+              <div className="text-xl font-bold text-rose-700 mt-1">{formatBRL(totalSaidas)}</div>
+            </CardContent>
+          </Card>
+        )}
 
-        <Card
-          className={cn(
-            'border-2',
-            saldoAtualPeriodo >= 0
-              ? 'border-emerald-500 bg-emerald-50/60'
-              : 'border-rose-500 bg-rose-50/60',
-          )}
-        >
-          <CardContent className="p-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
-              = Saldo Atual Período
-            </span>
-            <div
-              className={cn(
-                'text-xl font-extrabold mt-1',
-                saldoAtualPeriodo >= 0 ? 'text-emerald-800' : 'text-rose-800',
-              )}
-            >
-              {formatBRL(saldoAtualPeriodo)}
-            </div>
-          </CardContent>
-        </Card>
+        {!lockedToParticular && (
+          <Card
+            className={cn(
+              'border-2',
+              saldoAtualPeriodo >= 0
+                ? 'border-emerald-500 bg-emerald-50/60'
+                : 'border-rose-500 bg-rose-50/60',
+            )}
+          >
+            <CardContent className="p-4">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                = Saldo Atual Período
+              </span>
+              <div
+                className={cn(
+                  'text-xl font-extrabold mt-1',
+                  saldoAtualPeriodo >= 0 ? 'text-emerald-800' : 'text-rose-800',
+                )}
+              >
+                {formatBRL(saldoAtualPeriodo)}
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Filter Bar */}
@@ -487,42 +514,48 @@ export const Planilhas: React.FC = () => {
               </SelectContent>
             </Select>
 
-            {/* Tipo Recebimento */}
-            <Select value={selectedRecebimento} onValueChange={setSelectedRecebimento}>
-              <SelectTrigger className="w-[140px] h-9 text-xs">
-                <SelectValue placeholder="Origem" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todas Origens</SelectItem>
-                <SelectItem value="particular">Particular</SelectItem>
-                <SelectItem value="plano_saude">Plano de Saúde</SelectItem>
-                <SelectItem value="outros">Outros</SelectItem>
-              </SelectContent>
-            </Select>
+            {/* Tipo Recebimento — hidden for intermediate (locked to particular) */}
+            {!lockedToParticular && (
+              <Select value={selectedRecebimento} onValueChange={setSelectedRecebimento}>
+                <SelectTrigger className="w-[140px] h-9 text-xs">
+                  <SelectValue placeholder="Origem" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todas Origens</SelectItem>
+                  <SelectItem value="particular">Particular</SelectItem>
+                  <SelectItem value="plano_saude">Plano de Saúde</SelectItem>
+                  <SelectItem value="outros">Outros</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
 
-            {/* Tipo Despesa */}
-            <Select value={selectedTipoDespesa} onValueChange={setSelectedTipoDespesa}>
-              <SelectTrigger className="w-[140px] h-9 text-xs">
-                <SelectValue placeholder="Tipo Despesa" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Recorrente e Eventual</SelectItem>
-                <SelectItem value="recorrente">Recorrente</SelectItem>
-                <SelectItem value="eventual">Eventual</SelectItem>
-              </SelectContent>
-            </Select>
+            {/* Tipo Despesa — hidden for intermediate */}
+            {!lockedToParticular && (
+              <Select value={selectedTipoDespesa} onValueChange={setSelectedTipoDespesa}>
+                <SelectTrigger className="w-[140px] h-9 text-xs">
+                  <SelectValue placeholder="Tipo Despesa" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Recorrente e Eventual</SelectItem>
+                  <SelectItem value="recorrente">Recorrente</SelectItem>
+                  <SelectItem value="eventual">Eventual</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
 
-            {/* Status NF */}
-            <Select value={selectedNfStatus} onValueChange={setSelectedNfStatus}>
-              <SelectTrigger className="w-[130px] h-9 text-xs">
-                <SelectValue placeholder="Status NF" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos NF</SelectItem>
-                <SelectItem value="pendente">NF Pendente</SelectItem>
-                <SelectItem value="emitida">NF Emitida</SelectItem>
-              </SelectContent>
-            </Select>
+            {/* Status NF — hidden for intermediate (NF is admin-only) */}
+            {!lockedToParticular && (
+              <Select value={selectedNfStatus} onValueChange={setSelectedNfStatus}>
+                <SelectTrigger className="w-[130px] h-9 text-xs">
+                  <SelectValue placeholder="Status NF" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos NF</SelectItem>
+                  <SelectItem value="pendente">NF Pendente</SelectItem>
+                  <SelectItem value="emitida">NF Emitida</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
 
             {/* Responsável */}
             <Select value={selectedResponsavel} onValueChange={setSelectedResponsavel}>
@@ -551,7 +584,7 @@ export const Planilhas: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Main Tables (Tabs: Entradas / Saídas) */}
+      {/* Main Tables (Tabs: Entradas / Saídas) — intermediate only sees Entradas */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'entradas' | 'saidas')}>
         <div className="flex items-center justify-between border-b border-slate-200 pb-2">
           <TabsList className="bg-slate-100 p-1">
@@ -559,14 +592,18 @@ export const Planilhas: React.FC = () => {
               value="entradas"
               className="text-xs font-semibold px-4 py-1.5 data-[state=active]:bg-white data-[state=active]:text-emerald-700"
             >
-              Planilha de Entradas ({entradas.length})
+              {lockedToParticular
+                ? `Entradas Particulares (${entradas.length})`
+                : `Planilha de Entradas (${entradas.length})`}
             </TabsTrigger>
-            <TabsTrigger
-              value="saidas"
-              className="text-xs font-semibold px-4 py-1.5 data-[state=active]:bg-white data-[state=active]:text-rose-700"
-            >
-              Planilha de Saídas ({saidas.length})
-            </TabsTrigger>
+            {!lockedToParticular && (
+              <TabsTrigger
+                value="saidas"
+                className="text-xs font-semibold px-4 py-1.5 data-[state=active]:bg-white data-[state=active]:text-rose-700"
+              >
+                Planilha de Saídas ({saidas.length})
+              </TabsTrigger>
+            )}
           </TabsList>
         </div>
 
@@ -583,16 +620,19 @@ export const Planilhas: React.FC = () => {
                     <th className="p-3">Descrição</th>
                     <th className="p-3">Forma Pagto</th>
                     <th className="p-3 text-right">Valor</th>
-                    <th className="p-3 text-center">Status NF</th>
-                    <th className="p-3 text-center">Nº NF</th>
+                    {!lockedToParticular && <th className="p-3 text-center">Status NF</th>}
+                    {!lockedToParticular && <th className="p-3 text-center">Nº NF</th>}
                     <th className="p-3">Responsável</th>
-                    <th className="p-3 text-center">Ações</th>
+                    {!lockedToParticular && <th className="p-3 text-center">Ações</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {entradas.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="p-8 text-center text-slate-500">
+                      <td
+                        colSpan={lockedToParticular ? 7 : 10}
+                        className="p-8 text-center text-slate-500"
+                      >
                         Nenhuma entrada encontrada para os filtros selecionados.
                       </td>
                     </tr>
@@ -604,7 +644,7 @@ export const Planilhas: React.FC = () => {
                           key={t.id}
                           className={cn(
                             'hover:bg-emerald-50/50 transition-colors',
-                            isPendingNf && 'bg-amber-50/50 font-medium',
+                            !lockedToParticular && isPendingNf && 'bg-amber-50/50 font-medium',
                           )}
                         >
                           <td className="p-3 font-medium text-slate-900 whitespace-nowrap">
@@ -625,47 +665,53 @@ export const Planilhas: React.FC = () => {
                           <td className="p-3 text-right font-bold text-emerald-700 whitespace-nowrap">
                             {formatBRL(t.valor)}
                           </td>
-                          <td className="p-3 text-center whitespace-nowrap">
-                            {t.nf_status === 'pendente' && (
-                              <Badge className="bg-amber-100 text-amber-800 border-amber-300">
-                                NF Pendente
-                              </Badge>
-                            )}
-                            {t.nf_status === 'emitida' && (
-                              <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300">
-                                Emitida
-                              </Badge>
-                            )}
-                            {(!t.nf_status || t.nf_status === 'nao_aplicavel') && (
-                              <span className="text-slate-400 text-[11px]">-</span>
-                            )}
-                          </td>
-                          <td className="p-3 text-center font-mono text-slate-600">
-                            {t.nf_numero || '-'}
-                          </td>
+                          {!lockedToParticular && (
+                            <td className="p-3 text-center whitespace-nowrap">
+                              {t.nf_status === 'pendente' && (
+                                <Badge className="bg-amber-100 text-amber-800 border-amber-300">
+                                  NF Pendente
+                                </Badge>
+                              )}
+                              {t.nf_status === 'emitida' && (
+                                <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300">
+                                  Emitida
+                                </Badge>
+                              )}
+                              {(!t.nf_status || t.nf_status === 'nao_aplicavel') && (
+                                <span className="text-slate-400 text-[11px]">-</span>
+                              )}
+                            </td>
+                          )}
+                          {!lockedToParticular && (
+                            <td className="p-3 text-center font-mono text-slate-600">
+                              {t.nf_numero || '-'}
+                            </td>
+                          )}
                           <td className="p-3 whitespace-nowrap text-slate-700">
                             {t.expand?.created_by?.name || t.expand?.created_by?.email || '-'}
                           </td>
-                          <td className="p-3 text-center whitespace-nowrap">
-                            <div className="flex items-center justify-center gap-1">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => setEditTx(t)}
-                                className="h-7 w-7 text-slate-500 hover:text-emerald-600"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => setDeleteTx(t)}
-                                className="h-7 w-7 text-slate-500 hover:text-rose-600"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </div>
-                          </td>
+                          {!lockedToParticular && (
+                            <td className="p-3 text-center whitespace-nowrap">
+                              <div className="flex items-center justify-center gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => setEditTx(t)}
+                                  className="h-7 w-7 text-slate-500 hover:text-emerald-600"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => setDeleteTx(t)}
+                                  className="h-7 w-7 text-slate-500 hover:text-rose-600"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            </td>
+                          )}
                         </tr>
                       )
                     })
@@ -673,13 +719,15 @@ export const Planilhas: React.FC = () => {
                 </tbody>
                 <tfoot>
                   <tr className="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300 text-xs">
-                    <td colSpan={5} className="p-3 uppercase">
-                      TOTAL DE ENTRADAS DO PERÍODO
+                    <td colSpan={lockedToParticular ? 5 : 5} className="p-3 uppercase">
+                      {lockedToParticular
+                        ? 'TOTAL DE ENTRADAS PARTICULARES'
+                        : 'TOTAL DE ENTRADAS DO PERÍODO'}
                     </td>
                     <td className="p-3 text-right text-emerald-700 font-extrabold">
                       {formatBRL(totalEntradas)}
                     </td>
-                    <td colSpan={4} />
+                    <td colSpan={lockedToParticular ? 1 : 4} />
                   </tr>
                 </tfoot>
               </table>
@@ -687,262 +735,284 @@ export const Planilhas: React.FC = () => {
           </div>
         </TabsContent>
 
-        {/* TAB SAÍDAS */}
-        <TabsContent value="saidas" className="mt-4">
-          <div className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-slate-100 text-slate-700 uppercase font-semibold text-[11px] border-b border-slate-200">
-                    <th className="p-3">Data Pagto</th>
-                    <th className="p-3">Categoria</th>
-                    <th className="p-3">Especificação</th>
-                    <th className="p-3">Tipo Despesa</th>
-                    <th className="p-3">Recorrência</th>
-                    <th className="p-3">Vencimento</th>
-                    <th className="p-3 text-right">Valor</th>
-                    <th className="p-3 text-center">NF</th>
-                    <th className="p-3">Responsável</th>
-                    <th className="p-3 text-center">Ações</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {saidas.length === 0 ? (
-                    <tr>
-                      <td colSpan={10} className="p-8 text-center text-slate-500">
-                        Nenhuma saída encontrada para os filtros selecionados.
-                      </td>
+        {/* TAB SAÍDAS — hidden for intermediate */}
+        {!lockedToParticular && (
+          <TabsContent value="saidas" className="mt-4">
+            <div className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-100 text-slate-700 uppercase font-semibold text-[11px] border-b border-slate-200">
+                      <th className="p-3">Data Pagto</th>
+                      <th className="p-3">Categoria</th>
+                      <th className="p-3">Especificação</th>
+                      <th className="p-3">Tipo Despesa</th>
+                      <th className="p-3">Recorrência</th>
+                      <th className="p-3">Vencimento</th>
+                      <th className="p-3 text-right">Valor</th>
+                      <th className="p-3 text-center">NF</th>
+                      <th className="p-3">Responsável</th>
+                      <th className="p-3 text-center">Ações</th>
                     </tr>
-                  ) : (
-                    saidas.map((t) => {
-                      const catObj = categories.find((c) => c.id === t.categoria)
-                      return (
-                        <tr key={t.id} className="hover:bg-rose-50/50 transition-colors">
-                          <td className="p-3 font-medium text-slate-900 whitespace-nowrap">
-                            {formatDateBR(t.data)}
-                          </td>
-                          <td className="p-3 whitespace-nowrap">
-                            {catObj ? (
-                              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
-                                <span
-                                  className="h-2 w-2 rounded-full"
-                                  style={{ backgroundColor: catObj.cor || '#f43f5e' }}
-                                />
-                                {catObj.nome}
-                              </span>
-                            ) : (
-                              '-'
-                            )}
-                          </td>
-                          <td className="p-3 text-slate-700 max-w-xs truncate">
-                            {t.descricao}
-                            {t.colaborador_nome && (
-                              <span className="block text-[10px] text-purple-600 font-semibold">
-                                {t.colaborador_nome} ({t.colaborador_cargo || 'Colaborador'})
-                              </span>
-                            )}
-                          </td>
-                          <td className="p-3 capitalize whitespace-nowrap">
-                            <Badge
-                              variant="outline"
-                              className={cn(
-                                'text-[10px] font-semibold',
-                                t.tipo_despesa === 'recorrente'
-                                  ? 'bg-purple-50 text-purple-700 border-purple-200'
-                                  : 'bg-slate-50 text-slate-700 border-slate-200',
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {saidas.length === 0 ? (
+                      <tr>
+                        <td colSpan={10} className="p-8 text-center text-slate-500">
+                          Nenhuma saída encontrada para os filtros selecionados.
+                        </td>
+                      </tr>
+                    ) : (
+                      saidas.map((t) => {
+                        const catObj = categories.find((c) => c.id === t.categoria)
+                        return (
+                          <tr key={t.id} className="hover:bg-rose-50/50 transition-colors">
+                            <td className="p-3 font-medium text-slate-900 whitespace-nowrap">
+                              {formatDateBR(t.data)}
+                            </td>
+                            <td className="p-3 whitespace-nowrap">
+                              {catObj ? (
+                                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+                                  <span
+                                    className="h-2 w-2 rounded-full"
+                                    style={{ backgroundColor: catObj.cor || '#f43f5e' }}
+                                  />
+                                  {catObj.nome}
+                                </span>
+                              ) : (
+                                '-'
                               )}
-                            >
-                              {t.tipo_despesa || 'eventual'}
-                            </Badge>
-                          </td>
-                          <td className="p-3 text-slate-600 whitespace-nowrap">
-                            {t.periodicidade || '-'}
-                          </td>
-                          <td className="p-3 text-slate-600 whitespace-nowrap">
-                            {t.data_vencimento ? formatDateBR(t.data_vencimento) : '-'}
-                          </td>
-                          <td className="p-3 text-right font-bold text-rose-700 whitespace-nowrap">
-                            {formatBRL(t.valor)}
-                          </td>
-                          <td className="p-3 text-center whitespace-nowrap">
-                            {t.nf_status === 'emitida' && (
-                              <Badge className="bg-emerald-100 text-emerald-800">Sim</Badge>
-                            )}
-                            {t.nf_status === 'pendente' && (
-                              <Badge className="bg-amber-100 text-amber-800">Pendente</Badge>
-                            )}
-                            {(!t.nf_status || t.nf_status === 'nao_aplicavel') && (
-                              <span className="text-slate-400">Não</span>
-                            )}
-                          </td>
-                          <td className="p-3 whitespace-nowrap text-slate-700">
-                            {t.expand?.created_by?.name || t.expand?.created_by?.email || '-'}
-                          </td>
-                          <td className="p-3 text-center whitespace-nowrap">
-                            <div className="flex items-center justify-center gap-1">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => setEditTx(t)}
-                                className="h-7 w-7 text-slate-500 hover:text-emerald-600"
+                            </td>
+                            <td className="p-3 text-slate-700 max-w-xs truncate">
+                              {t.descricao}
+                              {t.colaborador_nome && (
+                                <span className="block text-[10px] text-purple-600 font-semibold">
+                                  {t.colaborador_nome} ({t.colaborador_cargo || 'Colaborador'})
+                                </span>
+                              )}
+                            </td>
+                            <td className="p-3 capitalize whitespace-nowrap">
+                              <Badge
+                                variant="outline"
+                                className={cn(
+                                  'text-[10px] font-semibold',
+                                  t.tipo_despesa === 'recorrente'
+                                    ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                    : 'bg-slate-50 text-slate-700 border-slate-200',
+                                )}
                               >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => setDeleteTx(t)}
-                                className="h-7 w-7 text-slate-500 hover:text-rose-600"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      )
-                    })
-                  )}
-                </tbody>
-                <tfoot>
-                  <tr className="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300 text-xs">
-                    <td colSpan={6} className="p-3 uppercase">
-                      TOTAL DE SAÍDAS DO PERÍODO
-                    </td>
-                    <td className="p-3 text-right text-rose-700 font-extrabold">
-                      {formatBRL(totalSaidas)}
-                    </td>
-                    <td colSpan={3} />
-                  </tr>
-                </tfoot>
-              </table>
+                                {t.tipo_despesa || 'eventual'}
+                              </Badge>
+                            </td>
+                            <td className="p-3 text-slate-600 whitespace-nowrap">
+                              {t.periodicidade || '-'}
+                            </td>
+                            <td className="p-3 text-slate-600 whitespace-nowrap">
+                              {t.data_vencimento ? formatDateBR(t.data_vencimento) : '-'}
+                            </td>
+                            <td className="p-3 text-right font-bold text-rose-700 whitespace-nowrap">
+                              {formatBRL(t.valor)}
+                            </td>
+                            <td className="p-3 text-center whitespace-nowrap">
+                              {t.nf_status === 'emitida' && (
+                                <Badge className="bg-emerald-100 text-emerald-800">Sim</Badge>
+                              )}
+                              {t.nf_status === 'pendente' && (
+                                <Badge className="bg-amber-100 text-amber-800">Pendente</Badge>
+                              )}
+                              {(!t.nf_status || t.nf_status === 'nao_aplicavel') && (
+                                <span className="text-slate-400">Não</span>
+                              )}
+                            </td>
+                            <td className="p-3 whitespace-nowrap text-slate-700">
+                              {t.expand?.created_by?.name || t.expand?.created_by?.email || '-'}
+                            </td>
+                            <td className="p-3 text-center whitespace-nowrap">
+                              <div className="flex items-center justify-center gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => setEditTx(t)}
+                                  className="h-7 w-7 text-slate-500 hover:text-emerald-600"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => setDeleteTx(t)}
+                                  className="h-7 w-7 text-slate-500 hover:text-rose-600"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        )
+                      })
+                    )}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300 text-xs">
+                      <td colSpan={6} className="p-3 uppercase">
+                        TOTAL DE SAÍDAS DO PERÍODO
+                      </td>
+                      <td className="p-3 text-right text-rose-700 font-extrabold">
+                        {formatBRL(totalSaidas)}
+                      </td>
+                      <td colSpan={3} />
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
             </div>
-          </div>
-        </TabsContent>
+          </TabsContent>
+        )}
       </Tabs>
 
-      {/* EDIT MODAL */}
-      <Dialog open={!!editTx} onOpenChange={(open) => !open && setEditTx(null)}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">
-              Editar Lançamento
-            </DialogTitle>
-          </DialogHeader>
-          {editTx && (
-            <form onSubmit={handleUpdateTransaction} className="space-y-4 py-2">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Descrição</Label>
-                <Input
-                  value={editTx.descricao}
-                  onChange={(e) => setEditTx({ ...editTx, descricao: e.target.value })}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+      {/* EDIT MODAL — hidden for intermediate (cannot edit) */}
+      {!lockedToParticular && (
+        <Dialog open={!!editTx} onOpenChange={(open) => !open && setEditTx(null)}>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="text-base font-bold text-slate-900">
+                Editar Lançamento
+              </DialogTitle>
+            </DialogHeader>
+            {editTx && (
+              <form onSubmit={handleUpdateTransaction} className="space-y-4 py-2">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Valor (R$)</Label>
+                  <Label className="text-xs font-semibold">Descrição</Label>
                   <Input
-                    type="number"
-                    step="0.01"
-                    value={editTx.valor}
-                    onChange={(e) => setEditTx({ ...editTx, valor: Number(e.target.value) })}
+                    value={editTx.descricao}
+                    onChange={(e) => setEditTx({ ...editTx, descricao: e.target.value })}
                     required
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Data</Label>
-                  <Input
-                    type="date"
-                    value={editTx.data}
-                    onChange={(e) => setEditTx({ ...editTx, data: e.target.value })}
-                    required
-                  />
-                </div>
-              </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold">Valor (R$)</Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      value={editTx.valor}
+                      onChange={(e) => setEditTx({ ...editTx, valor: Number(e.target.value) })}
+                      required
+                    />
+                  </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Status NF</Label>
-                  <Select
-                    value={editTx.nf_status || 'nao_aplicavel'}
-                    onValueChange={(v) => setEditTx({ ...editTx, nf_status: v as any })}
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold">Data</Label>
+                    <Input
+                      type="date"
+                      value={editTx.data}
+                      onChange={(e) => setEditTx({ ...editTx, data: e.target.value })}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold">Status NF</Label>
+                    <Select
+                      value={editTx.nf_status || 'nao_aplicavel'}
+                      onValueChange={(v) => setEditTx({ ...editTx, nf_status: v as any })}
+                    >
+                      <SelectTrigger className="h-9 text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pendente">Pendente</SelectItem>
+                        <SelectItem value="emitida">Emitida</SelectItem>
+                        <SelectItem value="nao_aplicavel">Não Aplicável</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold">Nº da Nota Fiscal</Label>
+                    <Input
+                      value={editTx.nf_numero || ''}
+                      onChange={(e) => setEditTx({ ...editTx, nf_numero: e.target.value })}
+                      placeholder="Ex: NF-100"
+                    />
+                  </div>
+                </div>
+
+                <DialogFooter className="pt-4">
+                  <Button type="button" variant="outline" onClick={() => setEditTx(null)}>
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={submitting}
+                    className="bg-[#0a2540] hover:bg-[#071d33] text-white"
                   >
-                    <SelectTrigger className="h-9 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="pendente">Pendente</SelectItem>
-                      <SelectItem value="emitida">Emitida</SelectItem>
-                      <SelectItem value="nao_aplicavel">Não Aplicável</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                    {submitting ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      'Salvar Alterações'
+                    )}
+                  </Button>
+                </DialogFooter>
+              </form>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
 
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Nº da Nota Fiscal</Label>
-                  <Input
-                    value={editTx.nf_numero || ''}
-                    onChange={(e) => setEditTx({ ...editTx, nf_numero: e.target.value })}
-                    placeholder="Ex: NF-100"
-                  />
-                </div>
+      {/* DELETE CONFIRM MODAL — hidden for intermediate (cannot delete) */}
+      {!lockedToParticular && (
+        <Dialog open={!!deleteTx} onOpenChange={(open) => !open && setDeleteTx(null)}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-rose-600" />
+                Excluir Lançamento
+              </DialogTitle>
+              <DialogDescription className="text-xs text-slate-500">
+                Tem certeza que deseja excluir permanentemente este lançamento? Esta ação será
+                registrada no log de auditoria.
+              </DialogDescription>
+            </DialogHeader>
+            {deleteTx && (
+              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-1">
+                <p>
+                  <strong>Descrição:</strong> {deleteTx.descricao}
+                </p>
+                <p>
+                  <strong>Valor:</strong> {formatBRL(deleteTx.valor)}
+                </p>
+                <p>
+                  <strong>Data:</strong> {formatDateBR(deleteTx.data)}
+                </p>
               </div>
+            )}
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setDeleteTx(null)}>
+                Cancelar
+              </Button>
+              <Button variant="destructive" onClick={handleDeleteTransaction} disabled={submitting}>
+                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Confirmar Exclusão'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
 
-              <DialogFooter className="pt-4">
-                <Button type="button" variant="outline" onClick={() => setEditTx(null)}>
-                  Cancelar
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={submitting}
-                  className="bg-[#0a2540] hover:bg-[#071d33] text-white"
-                >
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Salvar Alterações'}
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* DELETE CONFIRM MODAL */}
-      <Dialog open={!!deleteTx} onOpenChange={(open) => !open && setDeleteTx(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-rose-600" />
-              Excluir Lançamento
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
-              Tem certeza que deseja excluir permanentemente este lançamento? Esta ação será
-              registrada no log de auditoria.
-            </DialogDescription>
-          </DialogHeader>
-          {deleteTx && (
-            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-1">
-              <p>
-                <strong>Descrição:</strong> {deleteTx.descricao}
-              </p>
-              <p>
-                <strong>Valor:</strong> {formatBRL(deleteTx.valor)}
-              </p>
-              <p>
-                <strong>Data:</strong> {formatDateBR(deleteTx.data)}
-              </p>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTx(null)}>
-              Cancelar
-            </Button>
-            <Button variant="destructive" onClick={handleDeleteTransaction} disabled={submitting}>
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Confirmar Exclusão'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Aviso para intermediário */}
+      {lockedToParticular && (
+        <div className="flex items-start gap-2 bg-cyan-50/70 border border-cyan-100 rounded-lg p-3">
+          <CheckCircle2 className="h-4 w-4 text-cyan-700 shrink-0 mt-0.5" />
+          <p className="text-[11px] text-slate-600">
+            Seu perfil (Intermediário) tem acesso apenas à aba de Entradas, filtrada para
+            recebimentos particulares. Saídas, despesas, edição e exclusão são restritos a
+            administradores.
+          </p>
+        </div>
+      )}
     </div>
   )
 }

@@ -96,7 +96,7 @@ export const userService = {
     })
   },
 
-  async updateRole(id: string, role: 'basic' | 'master'): Promise<User> {
+  async updateRole(id: string, role: 'basic' | 'intermediate' | 'master'): Promise<User> {
     return await pb.collection('users').update<User>(id, { role })
   },
 
@@ -107,7 +107,7 @@ export const userService = {
   async createUser(data: {
     name: string
     email: string
-    role: 'basic' | 'master'
+    role: 'basic' | 'intermediate' | 'master'
     password?: string
   }): Promise<User> {
     return await pb.collection('users').create<User>({

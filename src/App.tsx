@@ -10,6 +10,7 @@ import { Login } from '@/pages/Login'
 import { NovoLancamento } from '@/pages/NovoLancamento'
 import { Planilhas } from '@/pages/Planilhas'
 import { Dashboard } from '@/pages/Dashboard'
+import { RelatorioEntradas } from '@/pages/RelatorioEntradas'
 import { PendenciasNF } from '@/pages/PendenciasNF'
 import { RelatorioSemanal } from '@/pages/RelatorioSemanal'
 import { Categorias } from '@/pages/Categorias'
@@ -27,7 +28,7 @@ export function App() {
           {/* Public Route */}
           <Route path="/login" element={<Login />} />
 
-          {/* Protected App Routes inside Layout */}
+          {/* Protected App Routes inside Layout (any authenticated user) */}
           <Route element={<ProtectedRoute />}>
             <Route
               path="/novo-lancamento"
@@ -47,13 +48,21 @@ export function App() {
             />
           </Route>
 
-          {/* Protected Master Routes */}
-          <Route element={<ProtectedRoute requiredRole="master" />}>
+          {/* Intermediate + Master routes */}
+          <Route element={<ProtectedRoute allowedRoles={['intermediate', 'master']} />}>
             <Route
               path="/dashboard"
               element={
                 <Layout>
                   <Dashboard />
+                </Layout>
+              }
+            />
+            <Route
+              path="/relatorio-entradas"
+              element={
+                <Layout>
+                  <RelatorioEntradas />
                 </Layout>
               }
             />
@@ -65,6 +74,10 @@ export function App() {
                 </Layout>
               }
             />
+          </Route>
+
+          {/* Master-only routes */}
+          <Route element={<ProtectedRoute allowedRoles={['master']} />}>
             <Route
               path="/pendencias-nf"
               element={

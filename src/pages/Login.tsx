@@ -35,7 +35,12 @@ export const Login: React.FC = () => {
 
   if (user) {
     const isMaster = user.role === 'master'
-    return <Navigate to={isMaster ? '/dashboard' : '/novo-lancamento'} replace />
+    const isIntermediate = user.role === 'intermediate'
+    // Master and intermediate land on the dashboard (intermediate sees a filtered view)
+    if (isMaster || isIntermediate) {
+      return <Navigate to="/dashboard" replace />
+    }
+    return <Navigate to="/novo-lancamento" replace />
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -57,7 +62,8 @@ export const Login: React.FC = () => {
     try {
       const { record } = await login(email.trim(), password)
 
-      if (record.role === 'master') {
+      // Master and intermediate land on the dashboard (intermediate sees a filtered view)
+      if (record.role === 'master' || record.role === 'intermediate') {
         navigate('/dashboard')
       } else {
         navigate('/novo-lancamento')
