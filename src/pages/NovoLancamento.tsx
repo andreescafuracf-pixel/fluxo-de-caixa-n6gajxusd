@@ -48,9 +48,6 @@ export const NovoLancamento: React.FC = () => {
   const { toast } = useToast()
 
   const isMaster = role === 'master'
-  // Intermediate can only create particular entradas — no saídas, no planos de saúde
-  const isIntermediate = role === 'intermediate'
-  const lockedToParticular = isIntermediate
 
   // Step 1: Type Selection (null | "entrada" | "saida")
   const [step, setStep] = useState<1 | 2>(1)
@@ -202,26 +199,6 @@ export const NovoLancamento: React.FC = () => {
       return
     }
 
-    // Defense-in-depth: intermediate can only create particular entradas
-    if (lockedToParticular) {
-      if (tipo === 'saida') {
-        toast({
-          title: 'Ação não permitida',
-          description: 'Seu perfil não pode registrar saídas ou despesas.',
-          variant: 'destructive',
-        })
-        return
-      }
-      if (tipoRecebimento !== 'particular') {
-        toast({
-          title: 'Ação não permitida',
-          description: 'Seu perfil só pode registrar entradas particulares.',
-          variant: 'destructive',
-        })
-        return
-      }
-    }
-
     setSubmitting(true)
 
     try {
@@ -323,14 +300,6 @@ export const NovoLancamento: React.FC = () => {
                 >
                   Ver planilhas de caixa
                 </Button>
-              ) : role === 'intermediate' ? (
-                <Button
-                  variant="outline"
-                  onClick={() => navigate('/relatorio-entradas')}
-                  className="w-full sm:w-auto border-cyan-300 text-[#0a2540] hover:bg-cyan-100"
-                >
-                  Ver relatório de entradas
-                </Button>
               ) : (
                 <Button
                   variant="outline"
@@ -379,12 +348,7 @@ export const NovoLancamento: React.FC = () => {
             Qual tipo de lançamento deseja realizar?
           </h3>
 
-          <div
-            className={cn(
-              'grid gap-4',
-              lockedToParticular ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2',
-            )}
-          >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* ENTRADA CARD */}
             <button
               type="button"
@@ -395,33 +359,29 @@ export const NovoLancamento: React.FC = () => {
                 <ArrowDownCircle className="h-10 w-10" />
               </div>
               <span className="text-lg font-bold text-slate-900 group-hover:text-[#0a2540]">
-                {lockedToParticular ? 'Entrada Particular' : 'Entrada de Dinheiro'}
+                Entrada de Dinheiro
               </span>
               <span className="text-xs text-slate-500 mt-1">
-                {lockedToParticular
-                  ? 'Recebimentos de pacientes particulares (consulta, procedimento, etc.).'
-                  : 'Consultas, convênios, vendas, reembolsos e recebimentos gerais.'}
+                Consultas, convênios, vendas, reembolsos e recebimentos gerais.
               </span>
             </button>
 
-            {/* SAIDA CARD — hidden for intermediate */}
-            {!lockedToParticular && (
-              <button
-                type="button"
-                onClick={() => handleSelectTipo('saida')}
-                className="group relative flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-slate-200 bg-white hover:border-rose-500 hover:bg-rose-50/30 transition-all text-center shadow-sm hover:shadow-md cursor-pointer"
-              >
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 group-hover:scale-110 transition-transform mb-4">
-                  <ArrowUpCircle className="h-10 w-10" />
-                </div>
-                <span className="text-lg font-bold text-slate-900 group-hover:text-rose-700">
-                  Saída de Dinheiro / Despesa
-                </span>
-                <span className="text-xs text-slate-500 mt-1">
-                  Salários, aluguel, fornecedores, contas de consumo e investimentos.
-                </span>
-              </button>
-            )}
+            {/* SAIDA CARD */}
+            <button
+              type="button"
+              onClick={() => handleSelectTipo('saida')}
+              className="group relative flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-slate-200 bg-white hover:border-rose-500 hover:bg-rose-50/30 transition-all text-center shadow-sm hover:shadow-md cursor-pointer"
+            >
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 group-hover:scale-110 transition-transform mb-4">
+                <ArrowUpCircle className="h-10 w-10" />
+              </div>
+              <span className="text-lg font-bold text-slate-900 group-hover:text-rose-700">
+                Saída de Dinheiro / Despesa
+              </span>
+              <span className="text-xs text-slate-500 mt-1">
+                Salários, aluguel, fornecedores, contas de consumo e investimentos.
+              </span>
+            </button>
           </div>
         </div>
       )}

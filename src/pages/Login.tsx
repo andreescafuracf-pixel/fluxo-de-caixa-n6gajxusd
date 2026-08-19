@@ -35,9 +35,8 @@ export const Login: React.FC = () => {
 
   if (user) {
     const isMaster = user.role === 'master'
-    const isIntermediate = user.role === 'intermediate'
-    // Master and intermediate land on the dashboard (intermediate sees a filtered view)
-    if (isMaster || isIntermediate) {
+    // Master lands on the dashboard, basic lands on Novo Lançamento
+    if (isMaster) {
       return <Navigate to="/dashboard" replace />
     }
     return <Navigate to="/novo-lancamento" replace />
@@ -62,8 +61,8 @@ export const Login: React.FC = () => {
     try {
       const { record } = await login(email.trim(), password)
 
-      // Master and intermediate land on the dashboard (intermediate sees a filtered view)
-      if (record.role === 'master' || record.role === 'intermediate') {
+      // Master lands on the dashboard, basic lands on Novo Lançamento
+      if (record.role === 'master') {
         navigate('/dashboard')
       } else {
         navigate('/novo-lancamento')

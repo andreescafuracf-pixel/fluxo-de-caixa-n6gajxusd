@@ -40,32 +40,25 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [mobileOpen, setMobileOpen] = useState<boolean>(false)
 
   const isMaster = role === 'master'
-  const isIntermediate = role === 'intermediate'
 
   const navigationItems = [
     {
       title: 'Novo Lançamento',
       path: '/novo-lancamento',
       icon: PlusCircle,
-      roles: ['basic', 'intermediate', 'master'],
+      roles: ['basic', 'master'],
     },
     {
       title: 'Dashboard Gerencial',
       path: '/dashboard',
       icon: LayoutDashboard,
-      roles: ['intermediate', 'master'],
-    },
-    {
-      title: 'Relatório de Entradas',
-      path: '/relatorio-entradas',
-      icon: TrendingUp,
-      roles: ['intermediate', 'master'],
+      roles: ['master'],
     },
     {
       title: 'Planilhas',
       path: '/planilhas',
       icon: TableProperties,
-      roles: ['intermediate', 'master'],
+      roles: ['master'],
     },
     {
       title: 'Pendências NF',
@@ -107,7 +100,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       title: 'Meu Perfil',
       path: '/perfil',
       icon: UserCircle,
-      roles: ['basic', 'intermediate', 'master'],
+      roles: ['basic', 'master'],
     },
   ]
 
@@ -195,25 +188,17 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               </span>
               <span className="truncate text-[11px] text-slate-500">{user?.email || '—'}</span>
               <span className="truncate text-[11px] text-slate-500">
-                {isMaster
-                  ? 'Administrador Master'
-                  : isIntermediate
-                    ? 'Perfil Intermediário'
-                    : 'Colaborador'}
+                {isMaster ? 'Administrador Master' : 'Colaborador'}
               </span>
               <span className="mt-0.5 inline-block text-[10px]">
                 <Badge
                   variant={isMaster ? 'default' : 'secondary'}
                   className={cn(
                     'text-[9px] px-1.5 py-0',
-                    isMaster
-                      ? 'bg-[#0a2540] text-white'
-                      : isIntermediate
-                        ? 'bg-cyan-100 text-cyan-900'
-                        : 'bg-slate-200 text-slate-700',
+                    isMaster ? 'bg-[#0a2540] text-white' : 'bg-slate-200 text-slate-700',
                   )}
                 >
-                  {isMaster ? 'MASTER' : isIntermediate ? 'INTERMEDIÁRIO' : 'BÁSICO'}
+                  {isMaster ? 'MASTER' : 'BÁSICO'}
                 </Badge>
               </span>
             </div>
@@ -298,8 +283,8 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               </button>
             )}
 
-            {/* Quick New Transaction Button for Master and Intermediate */}
-            {(isMaster || isIntermediate) && location.pathname !== '/novo-lancamento' && (
+            {/* Quick New Transaction Button for Master */}
+            {isMaster && location.pathname !== '/novo-lancamento' && (
               <Button
                 onClick={() => navigate('/novo-lancamento')}
                 size="sm"

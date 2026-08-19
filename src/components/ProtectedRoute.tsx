@@ -28,8 +28,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) 
 
   // Role-based guard: redirect unauthorized roles to a safe page for their role
   if (allowedRoles && role && !allowedRoles.includes(role)) {
-    const fallback = role === 'intermediate' ? '/dashboard' : '/novo-lancamento'
-    return <Navigate to={fallback} replace />
+    return <Navigate to="/novo-lancamento" replace />
   }
 
   return <Outlet />

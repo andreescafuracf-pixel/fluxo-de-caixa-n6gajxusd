@@ -10,7 +10,6 @@ import { Login } from '@/pages/Login'
 import { NovoLancamento } from '@/pages/NovoLancamento'
 import { Planilhas } from '@/pages/Planilhas'
 import { Dashboard } from '@/pages/Dashboard'
-import { RelatorioEntradas } from '@/pages/RelatorioEntradas'
 import { PendenciasNF } from '@/pages/PendenciasNF'
 import { RelatorioSemanal } from '@/pages/RelatorioSemanal'
 import { Categorias } from '@/pages/Categorias'
@@ -48,21 +47,13 @@ export function App() {
             />
           </Route>
 
-          {/* Intermediate + Master routes */}
-          <Route element={<ProtectedRoute allowedRoles={['intermediate', 'master']} />}>
+          {/* Master-only routes */}
+          <Route element={<ProtectedRoute allowedRoles={['master']} />}>
             <Route
               path="/dashboard"
               element={
                 <Layout>
                   <Dashboard />
-                </Layout>
-              }
-            />
-            <Route
-              path="/relatorio-entradas"
-              element={
-                <Layout>
-                  <RelatorioEntradas />
                 </Layout>
               }
             />
@@ -74,10 +65,6 @@ export function App() {
                 </Layout>
               }
             />
-          </Route>
-
-          {/* Master-only routes */}
-          <Route element={<ProtectedRoute allowedRoles={['master']} />}>
             <Route
               path="/pendencias-nf"
               element={

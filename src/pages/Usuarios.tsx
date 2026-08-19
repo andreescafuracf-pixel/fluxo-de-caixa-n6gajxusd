@@ -167,8 +167,7 @@ export const Usuarios: React.FC = () => {
         <div>
           <h2 className="text-xl font-bold text-slate-900">Gestão de Usuários e Acessos</h2>
           <p className="text-xs text-slate-500">
-            Controle colaboradores com papel Básico, Intermediário (entradas particulares) ou Master
-            (total).
+            Controle colaboradores com papel Básico ou Master (acesso total).
           </p>
         </div>
 
@@ -198,20 +197,13 @@ export const Usuarios: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {users.map((u) => {
                 const isMaster = u.role === 'master'
-                const isIntermediario = u.role === 'intermediario'
                 const isSelf = u.id === currentUser?.id
                 const isAtivo = u.ativo !== false
 
                 const roleBadgeClass = isMaster
                   ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                  : isIntermediario
-                    ? 'bg-cyan-100 text-cyan-900 border-cyan-300'
-                    : 'bg-slate-100 text-slate-800 border-slate-300'
-                const roleBadgeText = isMaster
-                  ? 'MASTER'
-                  : isIntermediario
-                    ? 'INTERMEDIÁRIO'
-                    : 'BÁSICO'
+                  : 'bg-slate-100 text-slate-800 border-slate-300'
+                const roleBadgeText = isMaster ? 'MASTER' : 'BÁSICO'
 
                 return (
                   <tr key={u.id} className="hover:bg-slate-50 transition-colors">
@@ -251,10 +243,8 @@ export const Usuarios: React.FC = () => {
                               size="sm"
                               onClick={() => {
                                 setRoleChangeUser(u)
-                                // Cycle: basic -> intermediario -> master -> basic
-                                setTargetRole(
-                                  isMaster ? 'basic' : isIntermediario ? 'master' : 'intermediario',
-                                )
+                                // Toggle between basic and master
+                                setTargetRole(isMaster ? 'basic' : 'master')
                               }}
                               className="h-7 text-[11px] px-2"
                             >
@@ -342,9 +332,6 @@ export const Usuarios: React.FC = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="basic">Básico (Apenas Novo Lançamento)</SelectItem>
-                  <SelectItem value="intermediate">
-                    Intermediário (Entradas Particulares + Relatórios)
-                  </SelectItem>
                   <SelectItem value="master">
                     Master (Acesso Total + Dashboard + Planilhas)
                   </SelectItem>
@@ -354,8 +341,8 @@ export const Usuarios: React.FC = () => {
 
             <p className="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded border border-slate-200">
               * A senha temporária do usuário será definida como <strong>Skip@Pass</strong>.
-              <br />O primeiro acesso deverá trocar a senha. Papeis: Básico (só Novo Lançamento),
-              Intermediário (entradas particulares + relatórios) e Master (acesso total).
+              <br />O primeiro acesso deverá trocar a senha. Papeis: Básico (só Novo Lançamento) e
+              Master (acesso total).
             </p>
 
             <DialogFooter className="pt-2">
@@ -398,12 +385,7 @@ export const Usuarios: React.FC = () => {
                 <strong>E-mail:</strong> {deleteUser.email || '—'}
               </p>
               <p>
-                <strong>Papel:</strong>{' '}
-                {deleteUser.role === 'master'
-                  ? 'MASTER'
-                  : deleteUser.role === 'intermediario'
-                    ? 'INTERMEDIÁRIO'
-                    : 'BÁSICO'}
+                <strong>Papel:</strong> {deleteUser.role === 'master' ? 'MASTER' : 'BÁSICO'}
               </p>
             </div>
           )}

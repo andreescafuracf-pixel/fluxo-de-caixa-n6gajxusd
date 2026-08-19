@@ -22,13 +22,10 @@ export const Perfil: React.FC = () => {
   const [error, setError] = useState<string | null>(null)
 
   const isMaster = role === 'master'
-  const isIntermediate = role === 'intermediate'
   const roleBadgeClass = isMaster
     ? 'bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px]'
-    : isIntermediate
-      ? 'bg-cyan-100 text-cyan-900 border-cyan-300 text-[10px]'
-      : 'bg-slate-100 text-slate-700 border-slate-300 text-[10px]'
-  const roleBadgeText = isMaster ? 'MASTER' : isIntermediate ? 'INTERMEDIÁRIO' : 'BÁSICO'
+    : 'bg-slate-100 text-slate-700 border-slate-300 text-[10px]'
+  const roleBadgeText = isMaster ? 'MASTER' : 'BÁSICO'
 
   const getInitials = (name?: string) => {
     if (!name) return 'U'
