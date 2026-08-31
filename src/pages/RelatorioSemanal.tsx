@@ -3,6 +3,7 @@ import { transactionService, categoryService, settingsService } from '@/services
 import { Transaction, ExpenseCategory, Settings } from '@/types'
 import { formatBRL, formatDateBR } from '@/hooks/use-current-balance'
 import { exportToExcel, exportToPDF } from '@/lib/exportUtils'
+import { formatLocalDate, getTxDate } from '@/lib/utils'
 
 import {
   FileText,
@@ -35,10 +36,7 @@ export const RelatorioSemanal: React.FC = () => {
     const currentDay = now.getDay()
     const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay
     const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday)
-    const y = monday.getFullYear()
-    const m = String(monday.getMonth() + 1).padStart(2, '0')
-    const d = String(monday.getDate()).padStart(2, '0')
-    return `${y}-${m}-${d}`
+    return formatLocalDate(monday)
   })
 
   const [endDate, setEndDate] = useState<string>(() => {
@@ -46,10 +44,7 @@ export const RelatorioSemanal: React.FC = () => {
     const currentDay = now.getDay()
     const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay
     const sunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday + 6)
-    const y = sunday.getFullYear()
-    const m = String(sunday.getMonth() + 1).padStart(2, '0')
-    const d = String(sunday.getDate()).padStart(2, '0')
-    return `${y}-${m}-${d}`
+    return formatLocalDate(sunday)
   })
 
   useEffect(() => {
@@ -74,20 +69,15 @@ export const RelatorioSemanal: React.FC = () => {
     }
   }
 
-  // Helper function to extract YYYY-MM-DD from date or ISO string
-  const getTxDate = (dateVal?: string) => {
-    if (!dateVal) return ''
-    return dateVal.split('T')[0]
-  }
-
-  // Filter Transactions for selected week
+  // Filtered Transactions for selected week
   const weekTxs = useMemo(() => {
     return transactions.filter((t) => {
-      const txDate = getTxDate(t.data_pagamento || t.data)
+      const txDate = getTxDate(
+        t.tipo === 'saida' ? t.data_pagamento || t.data : t.data || t.data_pagamento,
+      )
       return txDate >= startDate && txDate <= endDate
     })
   }, [transactions, startDate, endDate])
-
   const entradasWeek = useMemo(() => weekTxs.filter((t) => t.tipo === 'entrada'), [weekTxs])
   const saidasWeek = useMemo(() => weekTxs.filter((t) => t.tipo === 'saida'), [weekTxs])
 
@@ -146,7 +136,9 @@ export const RelatorioSemanal: React.FC = () => {
     let base = settings?.saldo_inicial || 0
     if (!startDate) return base
     transactions.forEach((tx) => {
-      const txDate = getTxDate(tx.data_pagamento || tx.data)
+      const txDate = getTxDate(
+        tx.tipo === 'saida' ? tx.data_pagamento || tx.data : tx.data || tx.data_pagamento,
+      )
       if (txDate < startDate) {
         if (tx.tipo === 'entrada') base += Number(tx.valor || 0)
         if (tx.tipo === 'saida') base -= Number(tx.valor || 0)

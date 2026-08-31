@@ -37,7 +37,7 @@ import {
 } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
 import { Label } from '@/components/ui/label'
-import { cn } from '@/lib/utils'
+import { cn, formatLocalDate, getTxDate } from '@/lib/utils'
 
 type PeriodPreset = 'dia' | 'semana' | 'mes' | 'ano' | 'custom' | 'todos'
 
@@ -98,19 +98,9 @@ export const Planilhas: React.FC = () => {
   // Calculate Date Boundaries based on Period Preset
   useEffect(() => {
     const now = new Date()
-    const year = now.getFullYear()
-    const month = String(now.getMonth() + 1).padStart(2, '0')
-    const day = String(now.getDate()).padStart(2, '0')
-
-    const formatLocalDate = (d: Date) => {
-      const y = d.getFullYear()
-      const m = String(d.getMonth() + 1).padStart(2, '0')
-      const dt = String(d.getDate()).padStart(2, '0')
-      return `${y}-${m}-${dt}`
-    }
 
     if (periodPreset === 'dia') {
-      const todayStr = `${year}-${month}-${day}`
+      const todayStr = formatLocalDate(now)
       setStartDate(todayStr)
       setEndDate(todayStr)
     } else if (periodPreset === 'semana') {
@@ -136,16 +126,14 @@ export const Planilhas: React.FC = () => {
     }
   }, [periodPreset])
 
-  // Helper function to extract YYYY-MM-DD from date or ISO string
-  const getTxDate = (dateVal?: string) => {
-    if (!dateVal) return ''
-    return dateVal.split('T')[0]
-  }
-
-  // Filtered Transactions
+  // Filtered Transactions with proper sorting (most recent first)
   const filteredTransactions = useMemo(() => {
-    return transactions.filter((tx) => {
-      const txEffectiveDate = getTxDate(tx.data_pagamento || tx.data)
+    const filtered = transactions.filter((tx) => {
+      // For saidas: use data_pagamento if present, else fallback to data
+      // For entradas: use data (or data_pagamento if set)
+      const txEffectiveDate = getTxDate(
+        tx.tipo === 'saida' ? tx.data_pagamento || tx.data : tx.data || tx.data_pagamento,
+      )
 
       // Date filter
       if (startDate && txEffectiveDate < startDate) return false
@@ -180,6 +168,20 @@ export const Planilhas: React.FC = () => {
       }
 
       return true
+    })
+
+    // Sort by effective date descending (most recent first), fallback to created
+    return filtered.sort((a, b) => {
+      const dateA = getTxDate(
+        a.tipo === 'saida' ? a.data_pagamento || a.data : a.data || a.data_pagamento,
+      )
+      const dateB = getTxDate(
+        b.tipo === 'saida' ? b.data_pagamento || b.data : b.data || b.data_pagamento,
+      )
+      if (dateA !== dateB) {
+        return dateB.localeCompare(dateA) // Descending
+      }
+      return (b.created || '').localeCompare(a.created || '') // Descending by creation
     })
   }, [
     transactions,
@@ -220,7 +222,9 @@ export const Planilhas: React.FC = () => {
     if (!startDate) return base
 
     transactions.forEach((tx) => {
-      const txEffectiveDate = getTxDate(tx.data_pagamento || tx.data)
+      const txEffectiveDate = getTxDate(
+        tx.tipo === 'saida' ? tx.data_pagamento || tx.data : tx.data || tx.data_pagamento,
+      )
       if (txEffectiveDate < startDate) {
         if (tx.tipo === 'entrada') base += Number(tx.valor || 0)
         if (tx.tipo === 'saida') base -= Number(tx.valor || 0)
@@ -286,7 +290,7 @@ export const Planilhas: React.FC = () => {
 
   const handleExportExcel = () => {
     const entradasData = entradas.map((t) => ({
-      Data: formatDateBR(t.data),
+      Data: formatDateBR(t.data || t.data_pagamento || ''),
       Tipo: t.tipo_recebimento || '-',
       'Fonte Pagadora': t.fonte_pagadora || '-',
       Descrição: t.descricao,
@@ -337,7 +341,7 @@ export const Planilhas: React.FC = () => {
         'Responsável',
       ]
       const rows = entradas.map((t) => [
-        formatDateBR(t.data),
+        formatDateBR(t.data || t.data_pagamento || ''),
         t.tipo_recebimento || '-',
         t.fonte_pagadora || '-',
         t.descricao,
@@ -750,7 +754,7 @@ export const Planilhas: React.FC = () => {
                       return (
                         <tr key={t.id} className="hover:bg-rose-50/50 transition-colors">
                           <td className="p-3 font-medium text-slate-900 whitespace-nowrap">
-                            {formatDateBR(t.data)}
+                            {formatDateBR(t.data_pagamento || t.data)}
                           </td>
                           <td className="p-3 whitespace-nowrap">
                             {catObj ? (

@@ -42,7 +42,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
+import { cn, formatLocalDate, getTxDate } from '@/lib/utils'
 
 type PeriodPreset = 'dia' | 'semana' | 'mes' | 'ano' | 'todos'
 
@@ -84,28 +84,12 @@ export const Dashboard: React.FC = () => {
     loadData()
   })
 
-  // Helper function to extract YYYY-MM-DD from date or ISO string
-  const getTxDate = (dateVal?: string) => {
-    if (!dateVal) return ''
-    return dateVal.split('T')[0]
-  }
-
   // Calculate Date Boundaries
   const { startDate, endDate } = useMemo(() => {
     const now = new Date()
-    const year = now.getFullYear()
-    const month = String(now.getMonth() + 1).padStart(2, '0')
-    const day = String(now.getDate()).padStart(2, '0')
-
-    const formatLocalDate = (d: Date) => {
-      const y = d.getFullYear()
-      const m = String(d.getMonth() + 1).padStart(2, '0')
-      const dt = String(d.getDate()).padStart(2, '0')
-      return `${y}-${m}-${dt}`
-    }
 
     if (periodPreset === 'dia') {
-      const todayStr = `${year}-${month}-${day}`
+      const todayStr = formatLocalDate(now)
       return { startDate: todayStr, endDate: todayStr }
     } else if (periodPreset === 'semana') {
       const currentDay = now.getDay()
@@ -137,7 +121,9 @@ export const Dashboard: React.FC = () => {
   // Filtered List
   const filteredTxs = useMemo(() => {
     return transactions.filter((tx) => {
-      const txEffectiveDate = getTxDate(tx.data_pagamento || tx.data)
+      const txEffectiveDate = getTxDate(
+        tx.tipo === 'saida' ? tx.data_pagamento || tx.data : tx.data || tx.data_pagamento,
+      )
       if (startDate && txEffectiveDate < startDate) return false
       if (endDate && txEffectiveDate > endDate) return false
       if (selectedCategory !== 'todas' && tx.categoria !== selectedCategory) return false
@@ -168,7 +154,9 @@ export const Dashboard: React.FC = () => {
     let base = settings?.saldo_inicial || 0
     if (!startDate) return base
     transactions.forEach((tx) => {
-      const txEffectiveDate = getTxDate(tx.data_pagamento || tx.data)
+      const txEffectiveDate = getTxDate(
+        tx.tipo === 'saida' ? tx.data_pagamento || tx.data : tx.data || tx.data_pagamento,
+      )
       if (txEffectiveDate < startDate) {
         if (tx.tipo === 'entrada') base += Number(tx.valor || 0)
         if (tx.tipo === 'saida') base -= Number(tx.valor || 0)
@@ -218,7 +206,9 @@ export const Dashboard: React.FC = () => {
   const chart1EntradasVsSaidas = useMemo(() => {
     const map: Record<string, { data: string; entradas: number; saidas: number }> = {}
     filteredTxs.forEach((t) => {
-      const dateKey = formatDateBR(t.data_pagamento || t.data)
+      const effectiveDateStr =
+        t.tipo === 'saida' ? t.data_pagamento || t.data : t.data || t.data_pagamento
+      const dateKey = formatDateBR(effectiveDateStr || '')
       if (!map[dateKey]) map[dateKey] = { data: dateKey, entradas: 0, saidas: 0 }
       if (t.tipo === 'entrada') map[dateKey].entradas += Number(t.valor || 0)
       if (t.tipo === 'saida') map[dateKey].saidas += Number(t.valor || 0)
@@ -230,15 +220,21 @@ export const Dashboard: React.FC = () => {
   const chart2EvolucaoSaldo = useMemo(() => {
     let current = saldoInicial
     const sorted = [...filteredTxs].sort((a, b) => {
-      const dateA = getTxDate(a.data_pagamento || a.data)
-      const dateB = getTxDate(b.data_pagamento || b.data)
+      const dateA = getTxDate(
+        a.tipo === 'saida' ? a.data_pagamento || a.data : a.data || a.data_pagamento,
+      )
+      const dateB = getTxDate(
+        b.tipo === 'saida' ? b.data_pagamento || b.data : b.data || b.data_pagamento,
+      )
       return dateA > dateB ? 1 : -1
     })
     const map: Record<string, number> = {}
     sorted.forEach((t) => {
       if (t.tipo === 'entrada') current += Number(t.valor || 0)
       if (t.tipo === 'saida') current -= Number(t.valor || 0)
-      map[formatDateBR(t.data_pagamento || t.data)] = current
+      const effectiveDateStr =
+        t.tipo === 'saida' ? t.data_pagamento || t.data : t.data || t.data_pagamento
+      map[formatDateBR(effectiveDateStr || '')] = current
     })
     return Object.entries(map).map(([data, saldo]) => ({ data, saldo }))
   }, [filteredTxs, saldoInicial])
@@ -315,7 +311,9 @@ export const Dashboard: React.FC = () => {
   const chart8Evolucao = useMemo(() => {
     const map: Record<string, { data: string; entradas: number; saidas: number }> = {}
     filteredTxs.forEach((t) => {
-      const dateKey = formatDateBR(t.data_pagamento || t.data)
+      const effectiveDateStr =
+        t.tipo === 'saida' ? t.data_pagamento || t.data : t.data || t.data_pagamento
+      const dateKey = formatDateBR(effectiveDateStr || '')
       if (!map[dateKey]) map[dateKey] = { data: dateKey, entradas: 0, saidas: 0 }
       if (t.tipo === 'entrada') map[dateKey].entradas += Number(t.valor || 0)
       if (t.tipo === 'saida') map[dateKey].saidas += Number(t.valor || 0)

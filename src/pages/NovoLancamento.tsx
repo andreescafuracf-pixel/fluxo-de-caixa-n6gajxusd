@@ -33,7 +33,7 @@ import {
 } from '@/components/ui/select'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { useToast } from '@/hooks/use-toast'
-import { cn } from '@/lib/utils'
+import { cn, getTodayDateStr } from '@/lib/utils'
 import {
   Dialog,
   DialogContent,
@@ -66,7 +66,7 @@ export const NovoLancamento: React.FC = () => {
   // Form Fields - Common
   const [descricao, setDescricao] = useState('')
   const [valor, setValor] = useState('')
-  const [data, setData] = useState<string>(new Date().toISOString().split('T')[0])
+  const [data, setData] = useState<string>(() => getTodayDateStr())
 
   // Form Fields - Entrada
   const [tipoRecebimento, setTipoRecebimento] = useState<TipoRecebimento>('particular')
@@ -79,9 +79,9 @@ export const NovoLancamento: React.FC = () => {
   const [categoria, setCategoria] = useState('')
   const [tipoDespesa, setTipoDespesa] = useState<TipoDespesa>('eventual')
   const [periodicidade, setPeriodicidade] = useState<Periodicidade>('Mensal')
-  const [dataVencimento, setDataVencimento] = useState(new Date().toISOString().split('T')[0])
+  const [dataVencimento, setDataVencimento] = useState<string>(() => getTodayDateStr())
   const [dataFimRecorrencia, setDataFimRecorrencia] = useState('')
-  const [dataPagamento, setDataPagamento] = useState(new Date().toISOString().split('T')[0])
+  const [dataPagamento, setDataPagamento] = useState<string>(() => getTodayDateStr())
   const [colaboradorNome, setColaboradorNome] = useState('')
   const [colaboradorCargo, setColaboradorCargo] = useState('')
   const [mesReferencia, setMesReferencia] = useState('')
@@ -142,12 +142,13 @@ export const NovoLancamento: React.FC = () => {
   }
 
   const resetForm = () => {
+    const today = getTodayDateStr()
     setStep(1)
     setTipo(null)
     setIsSuccess(false)
     setDescricao('')
     setValor('')
-    setData(new Date().toISOString().split('T')[0])
+    setData(today)
     setTipoRecebimento('particular')
     setFontePagadora('')
     setFormaPagamento('PIX')
@@ -156,9 +157,9 @@ export const NovoLancamento: React.FC = () => {
     setCategoria('')
     setTipoDespesa('eventual')
     setPeriodicidade('Mensal')
-    setDataVencimento(new Date().toISOString().split('T')[0])
+    setDataVencimento(today)
     setDataFimRecorrencia('')
-    setDataPagamento(new Date().toISOString().split('T')[0])
+    setDataPagamento(today)
     setColaboradorNome('')
     setColaboradorCargo('')
     setMesReferencia('')
