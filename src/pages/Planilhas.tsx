@@ -98,38 +98,58 @@ export const Planilhas: React.FC = () => {
   // Calculate Date Boundaries based on Period Preset
   useEffect(() => {
     const now = new Date()
+    const year = now.getFullYear()
+    const month = String(now.getMonth() + 1).padStart(2, '0')
+    const day = String(now.getDate()).padStart(2, '0')
+
+    const formatLocalDate = (d: Date) => {
+      const y = d.getFullYear()
+      const m = String(d.getMonth() + 1).padStart(2, '0')
+      const dt = String(d.getDate()).padStart(2, '0')
+      return `${y}-${m}-${dt}`
+    }
+
     if (periodPreset === 'dia') {
-      const todayStr = now.toISOString().split('T')[0]
+      const todayStr = `${year}-${month}-${day}`
       setStartDate(todayStr)
       setEndDate(todayStr)
     } else if (periodPreset === 'semana') {
-      const first = now.getDate() - now.getDay() + 1 // Monday
-      const monday = new Date(now.setDate(first))
-      const sunday = new Date(now.setDate(monday.getDate() + 6))
-      setStartDate(monday.toISOString().split('T')[0])
-      setEndDate(sunday.toISOString().split('T')[0])
+      const currentDay = now.getDay() // 0 is Sunday, 1 is Monday...
+      const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday)
+      const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)
+      setStartDate(formatLocalDate(monday))
+      setEndDate(formatLocalDate(sunday))
     } else if (periodPreset === 'mes') {
       const firstDay = new Date(now.getFullYear(), now.getMonth(), 1)
       const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-      setStartDate(firstDay.toISOString().split('T')[0])
-      setEndDate(lastDay.toISOString().split('T')[0])
+      setStartDate(formatLocalDate(firstDay))
+      setEndDate(formatLocalDate(lastDay))
     } else if (periodPreset === 'ano') {
       const firstDay = new Date(now.getFullYear(), 0, 1)
       const lastDay = new Date(now.getFullYear(), 11, 31)
-      setStartDate(firstDay.toISOString().split('T')[0])
-      setEndDate(lastDay.toISOString().split('T')[0])
+      setStartDate(formatLocalDate(firstDay))
+      setEndDate(formatLocalDate(lastDay))
     } else if (periodPreset === 'todos') {
       setStartDate('')
       setEndDate('')
     }
   }, [periodPreset])
 
+  // Helper function to extract YYYY-MM-DD from date or ISO string
+  const getTxDate = (dateVal?: string) => {
+    if (!dateVal) return ''
+    return dateVal.split('T')[0]
+  }
+
   // Filtered Transactions
   const filteredTransactions = useMemo(() => {
     return transactions.filter((tx) => {
+      const txEffectiveDate = getTxDate(tx.data_pagamento || tx.data)
+
       // Date filter
-      if (startDate && tx.data < startDate) return false
-      if (endDate && tx.data > endDate) return false
+      if (startDate && txEffectiveDate < startDate) return false
+      if (endDate && txEffectiveDate > endDate) return false
 
       // Category filter
       if (selectedCategory !== 'todas' && tx.categoria !== selectedCategory) return false
@@ -200,7 +220,8 @@ export const Planilhas: React.FC = () => {
     if (!startDate) return base
 
     transactions.forEach((tx) => {
-      if (tx.data < startDate) {
+      const txEffectiveDate = getTxDate(tx.data_pagamento || tx.data)
+      if (txEffectiveDate < startDate) {
         if (tx.tipo === 'entrada') base += Number(tx.valor || 0)
         if (tx.tipo === 'saida') base -= Number(tx.valor || 0)
       }
@@ -225,13 +246,17 @@ export const Planilhas: React.FC = () => {
     if (!editTx) return
     setSubmitting(true)
     try {
-      await transactionService.update(editTx.id, {
+      const updateData: Partial<Transaction> = {
         descricao: editTx.descricao,
         valor: Number(editTx.valor),
         data: editTx.data,
         nf_status: editTx.nf_status,
         nf_numero: editTx.nf_numero,
-      })
+      }
+      if (editTx.tipo === 'saida') {
+        updateData.data_pagamento = editTx.data_pagamento || editTx.data
+      }
+      await transactionService.update(editTx.id, updateData)
       toast({ title: 'Lançamento atualizado com sucesso!' })
       setEditTx(null)
       await loadData()
@@ -276,7 +301,7 @@ export const Planilhas: React.FC = () => {
     const saidasData = saidas.map((t) => {
       const catObj = categories.find((c) => c.id === t.categoria)
       return {
-        Data: formatDateBR(t.data),
+        'Data Pagto': formatDateBR(t.data_pagamento || t.data),
         Categoria: catObj?.nome || '-',
         Especificação: t.descricao,
         'Tipo Despesa': t.tipo_despesa || '-',
@@ -336,7 +361,7 @@ export const Planilhas: React.FC = () => {
       const rows = saidas.map((t) => {
         const catObj = categories.find((c) => c.id === t.categoria)
         return [
-          formatDateBR(t.data),
+          formatDateBR(t.data_pagamento || t.data),
           catObj?.nome || '-',
           t.descricao,
           t.tipo_despesa || '-',
@@ -614,7 +639,7 @@ export const Planilhas: React.FC = () => {
                           )}
                         >
                           <td className="p-3 font-medium text-slate-900 whitespace-nowrap">
-                            {formatDateBR(t.data)}
+                            {formatDateBR(t.data_pagamento || t.data)}
                           </td>
                           <td className="p-3 capitalize text-slate-600">
                             {t.tipo_recebimento === 'plano_saude'
@@ -858,11 +883,20 @@ export const Planilhas: React.FC = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Data</Label>
+                  <Label className="text-xs font-semibold">
+                    {editTx.tipo === 'saida' ? 'Data Pagamento / Lançamento' : 'Data'}
+                  </Label>
                   <Input
                     type="date"
-                    value={editTx.data}
-                    onChange={(e) => setEditTx({ ...editTx, data: e.target.value })}
+                    value={editTx.data?.split('T')[0] || ''}
+                    onChange={(e) =>
+                      setEditTx({
+                        ...editTx,
+                        data: e.target.value,
+                        data_pagamento:
+                          editTx.tipo === 'saida' ? e.target.value : editTx.data_pagamento,
+                      })
+                    }
                     required
                   />
                 </div>

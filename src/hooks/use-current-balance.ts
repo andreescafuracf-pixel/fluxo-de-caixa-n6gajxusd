@@ -56,9 +56,16 @@ export function formatBRL(amount: number): string {
 export function formatDateBR(dateStr: string): string {
   if (!dateStr) return '-'
   try {
+    // If it's a YYYY-MM-DD format, extract the parts directly to avoid UTC timezone offset shifts
+    const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/)
+    if (match) {
+      const [, year, month, day] = match
+      return `${day}/${month}/${year}`
+    }
+
     const d = new Date(dateStr)
     if (isNaN(d.getTime())) return dateStr
-    return new Intl.DateTimeFormat('pt-BR').format(d)
+    return new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' }).format(d)
   } catch {
     return dateStr
   }

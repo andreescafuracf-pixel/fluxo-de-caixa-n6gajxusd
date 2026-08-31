@@ -29,19 +29,27 @@ export const RelatorioSemanal: React.FC = () => {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [loading, setLoading] = useState<boolean>(true)
 
-  // Default week selection: Current Monday to Sunday
+  // Default week selection: Current Monday to Sunday (in local time)
   const [startDate, setStartDate] = useState<string>(() => {
     const now = new Date()
-    const first = now.getDate() - now.getDay() + 1
-    const monday = new Date(now.setDate(first))
-    return monday.toISOString().split('T')[0]
+    const currentDay = now.getDay()
+    const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday)
+    const y = monday.getFullYear()
+    const m = String(monday.getMonth() + 1).padStart(2, '0')
+    const d = String(monday.getDate()).padStart(2, '0')
+    return `${y}-${m}-${d}`
   })
 
   const [endDate, setEndDate] = useState<string>(() => {
     const now = new Date()
-    const first = now.getDate() - now.getDay() + 1
-    const sunday = new Date(now.setDate(first + 6))
-    return sunday.toISOString().split('T')[0]
+    const currentDay = now.getDay()
+    const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay
+    const sunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday + 6)
+    const y = sunday.getFullYear()
+    const m = String(sunday.getMonth() + 1).padStart(2, '0')
+    const d = String(sunday.getDate()).padStart(2, '0')
+    return `${y}-${m}-${d}`
   })
 
   useEffect(() => {
@@ -66,9 +74,18 @@ export const RelatorioSemanal: React.FC = () => {
     }
   }
 
+  // Helper function to extract YYYY-MM-DD from date or ISO string
+  const getTxDate = (dateVal?: string) => {
+    if (!dateVal) return ''
+    return dateVal.split('T')[0]
+  }
+
   // Filter Transactions for selected week
   const weekTxs = useMemo(() => {
-    return transactions.filter((t) => t.data >= startDate && t.data <= endDate)
+    return transactions.filter((t) => {
+      const txDate = getTxDate(t.data_pagamento || t.data)
+      return txDate >= startDate && txDate <= endDate
+    })
   }, [transactions, startDate, endDate])
 
   const entradasWeek = useMemo(() => weekTxs.filter((t) => t.tipo === 'entrada'), [weekTxs])
@@ -129,7 +146,8 @@ export const RelatorioSemanal: React.FC = () => {
     let base = settings?.saldo_inicial || 0
     if (!startDate) return base
     transactions.forEach((tx) => {
-      if (tx.data < startDate) {
+      const txDate = getTxDate(tx.data_pagamento || tx.data)
+      if (txDate < startDate) {
         if (tx.tipo === 'entrada') base += Number(tx.valor || 0)
         if (tx.tipo === 'saida') base -= Number(tx.valor || 0)
       }
@@ -181,7 +199,7 @@ export const RelatorioSemanal: React.FC = () => {
     }))
 
     const saidasData = saidasWeek.map((t) => ({
-      Data: formatDateBR(t.data),
+      'Data Pagto': formatDateBR(t.data_pagamento || t.data),
       Categoria: categories.find((c) => c.id === t.categoria)?.nome || 'Outros',
       Especificação: t.descricao,
       Valor: t.valor,

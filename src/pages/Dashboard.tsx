@@ -84,33 +84,51 @@ export const Dashboard: React.FC = () => {
     loadData()
   })
 
+  // Helper function to extract YYYY-MM-DD from date or ISO string
+  const getTxDate = (dateVal?: string) => {
+    if (!dateVal) return ''
+    return dateVal.split('T')[0]
+  }
+
   // Calculate Date Boundaries
   const { startDate, endDate } = useMemo(() => {
     const now = new Date()
+    const year = now.getFullYear()
+    const month = String(now.getMonth() + 1).padStart(2, '0')
+    const day = String(now.getDate()).padStart(2, '0')
+
+    const formatLocalDate = (d: Date) => {
+      const y = d.getFullYear()
+      const m = String(d.getMonth() + 1).padStart(2, '0')
+      const dt = String(d.getDate()).padStart(2, '0')
+      return `${y}-${m}-${dt}`
+    }
+
     if (periodPreset === 'dia') {
-      const todayStr = now.toISOString().split('T')[0]
+      const todayStr = `${year}-${month}-${day}`
       return { startDate: todayStr, endDate: todayStr }
     } else if (periodPreset === 'semana') {
-      const first = now.getDate() - now.getDay() + 1
-      const monday = new Date(now.setDate(first))
-      const sunday = new Date(now.setDate(monday.getDate() + 6))
+      const currentDay = now.getDay()
+      const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday)
+      const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)
       return {
-        startDate: monday.toISOString().split('T')[0],
-        endDate: sunday.toISOString().split('T')[0],
+        startDate: formatLocalDate(monday),
+        endDate: formatLocalDate(sunday),
       }
     } else if (periodPreset === 'mes') {
       const firstDay = new Date(now.getFullYear(), now.getMonth(), 1)
       const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0)
       return {
-        startDate: firstDay.toISOString().split('T')[0],
-        endDate: lastDay.toISOString().split('T')[0],
+        startDate: formatLocalDate(firstDay),
+        endDate: formatLocalDate(lastDay),
       }
     } else if (periodPreset === 'ano') {
       const firstDay = new Date(now.getFullYear(), 0, 1)
       const lastDay = new Date(now.getFullYear(), 11, 31)
       return {
-        startDate: firstDay.toISOString().split('T')[0],
-        endDate: lastDay.toISOString().split('T')[0],
+        startDate: formatLocalDate(firstDay),
+        endDate: formatLocalDate(lastDay),
       }
     }
     return { startDate: '', endDate: '' }
@@ -119,8 +137,9 @@ export const Dashboard: React.FC = () => {
   // Filtered List
   const filteredTxs = useMemo(() => {
     return transactions.filter((tx) => {
-      if (startDate && tx.data < startDate) return false
-      if (endDate && tx.data > endDate) return false
+      const txEffectiveDate = getTxDate(tx.data_pagamento || tx.data)
+      if (startDate && txEffectiveDate < startDate) return false
+      if (endDate && txEffectiveDate > endDate) return false
       if (selectedCategory !== 'todas' && tx.categoria !== selectedCategory) return false
       if (selectedRecebimento !== 'todos' && tx.tipo_recebimento !== selectedRecebimento)
         return false
@@ -149,7 +168,8 @@ export const Dashboard: React.FC = () => {
     let base = settings?.saldo_inicial || 0
     if (!startDate) return base
     transactions.forEach((tx) => {
-      if (tx.data < startDate) {
+      const txEffectiveDate = getTxDate(tx.data_pagamento || tx.data)
+      if (txEffectiveDate < startDate) {
         if (tx.tipo === 'entrada') base += Number(tx.valor || 0)
         if (tx.tipo === 'saida') base -= Number(tx.valor || 0)
       }
@@ -198,7 +218,7 @@ export const Dashboard: React.FC = () => {
   const chart1EntradasVsSaidas = useMemo(() => {
     const map: Record<string, { data: string; entradas: number; saidas: number }> = {}
     filteredTxs.forEach((t) => {
-      const dateKey = formatDateBR(t.data)
+      const dateKey = formatDateBR(t.data_pagamento || t.data)
       if (!map[dateKey]) map[dateKey] = { data: dateKey, entradas: 0, saidas: 0 }
       if (t.tipo === 'entrada') map[dateKey].entradas += Number(t.valor || 0)
       if (t.tipo === 'saida') map[dateKey].saidas += Number(t.valor || 0)
@@ -209,12 +229,16 @@ export const Dashboard: React.FC = () => {
   // 2. Evolução Diária do Saldo (Area Chart)
   const chart2EvolucaoSaldo = useMemo(() => {
     let current = saldoInicial
-    const sorted = [...filteredTxs].sort((a, b) => (a.data > b.data ? 1 : -1))
+    const sorted = [...filteredTxs].sort((a, b) => {
+      const dateA = getTxDate(a.data_pagamento || a.data)
+      const dateB = getTxDate(b.data_pagamento || b.data)
+      return dateA > dateB ? 1 : -1
+    })
     const map: Record<string, number> = {}
     sorted.forEach((t) => {
       if (t.tipo === 'entrada') current += Number(t.valor || 0)
       if (t.tipo === 'saida') current -= Number(t.valor || 0)
-      map[formatDateBR(t.data)] = current
+      map[formatDateBR(t.data_pagamento || t.data)] = current
     })
     return Object.entries(map).map(([data, saldo]) => ({ data, saldo }))
   }, [filteredTxs, saldoInicial])
@@ -291,7 +315,7 @@ export const Dashboard: React.FC = () => {
   const chart8Evolucao = useMemo(() => {
     const map: Record<string, { data: string; entradas: number; saidas: number }> = {}
     filteredTxs.forEach((t) => {
-      const dateKey = formatDateBR(t.data)
+      const dateKey = formatDateBR(t.data_pagamento || t.data)
       if (!map[dateKey]) map[dateKey] = { data: dateKey, entradas: 0, saidas: 0 }
       if (t.tipo === 'entrada') map[dateKey].entradas += Number(t.valor || 0)
       if (t.tipo === 'saida') map[dateKey].saidas += Number(t.valor || 0)
