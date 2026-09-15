@@ -3,7 +3,10 @@ import { userService } from '@/services/api'
 import { User, UserRole } from '@/types'
 import { useAuth } from '@/contexts/AuthContext'
 import { formatDateBR } from '@/hooks/use-current-balance'
+import { useRealtime } from '@/hooks/use-realtime'
+import { getErrorMessage } from '@/lib/pocketbase/errors'
 import { cn } from '@/lib/utils'
+import type { RecordModel } from 'pocketbase'
 
 import {
   Users,
@@ -64,6 +67,23 @@ export const Usuarios: React.FC = () => {
     loadUsers()
   }, [])
 
+  // Sincronização em tempo real da lista de usuários
+  useRealtime<RecordModel>('users', (data) => {
+    if (data.action === 'create') {
+      const newUser = data.record as unknown as User
+      setUsers((prev) => {
+        if (prev.some((u) => u.id === newUser.id)) return prev
+        return [...prev, newUser].sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+      })
+    } else if (data.action === 'update') {
+      const updatedUser = data.record as unknown as User
+      setUsers((prev) => prev.map((u) => (u.id === updatedUser.id ? { ...u, ...updatedUser } : u)))
+    } else if (data.action === 'delete') {
+      const deletedId = data.record.id
+      setUsers((prev) => prev.filter((u) => u.id !== deletedId))
+    }
+  })
+
   const loadUsers = async () => {
     setLoading(true)
     try {
@@ -71,6 +91,11 @@ export const Usuarios: React.FC = () => {
       setUsers(list)
     } catch (err) {
       console.error('Error loading users', err)
+      toast({
+        title: 'Erro ao carregar usuários',
+        description: getErrorMessage(err),
+        variant: 'destructive',
+      })
     } finally {
       setLoading(false)
     }
@@ -82,10 +107,16 @@ export const Usuarios: React.FC = () => {
 
     setSubmitting(true)
     try {
-      await userService.createUser({
+      const created = await userService.createUser({
         name: newName.trim(),
         email: newEmail.trim(),
         role: newRole,
+      })
+
+      // Atualiza estado local imediatamente se realtime ainda não tiver feito
+      setUsers((prev) => {
+        if (prev.some((u) => u.id === created.id)) return prev
+        return [...prev, created].sort((a, b) => (a.name || '').localeCompare(b.name || ''))
       })
 
       toast({
@@ -96,18 +127,15 @@ export const Usuarios: React.FC = () => {
       setOpenCreate(false)
       setNewEmail('')
       setNewName('')
-      await loadUsers()
     } catch (err: unknown) {
-      console.error(err)
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? String((err as { message?: unknown }).message)
-          : ''
+      console.error('Erro ao criar usuário:', err)
+      const msg = getErrorMessage(err)
       toast({
-        title:
+        title: 'Erro ao criar usuário',
+        description:
           msg.includes('unique') || msg.includes('únic')
-            ? 'Já existe um usuário com esse email.'
-            : 'Erro ao criar usuário',
+            ? 'Já existe um usuário com esse e-mail ou nome cadastrado.'
+            : msg || 'Verifique as informações fornecidas.',
         variant: 'destructive',
       })
     } finally {
@@ -117,45 +145,83 @@ export const Usuarios: React.FC = () => {
 
   const handleConfirmRoleChange = async () => {
     if (!roleChangeUser) return
+    const userId = roleChangeUser.id
+    const newRole = targetRole
+    const userName = roleChangeUser.name || roleChangeUser.email
+
     setSubmitting(true)
     try {
-      await userService.updateRole(roleChangeUser.id, targetRole)
-      toast({ title: 'Papel de acesso alterado com sucesso!' })
+      const updated = await userService.updateRole(userId, newRole)
+
+      // Atualiza o estado local imediatamente garantindo feedback instantâneo
+      setUsers((prev) =>
+        prev.map((u) => (u.id === userId ? { ...u, role: updated.role || newRole } : u)),
+      )
+
+      const roleLabels: Record<UserRole, string> = {
+        basic: 'Básico',
+        intermediate: 'Intermediário',
+        master: 'Master',
+      }
+
+      toast({
+        title: 'Papel alterado com sucesso!',
+        description: `O papel de ${userName} agora é ${roleLabels[newRole]}.`,
+      })
       setRoleChangeUser(null)
-      await loadUsers()
     } catch (err) {
-      console.error(err)
-      toast({ title: 'Erro ao alterar papel do usuário', variant: 'destructive' })
+      console.error('Erro ao alterar papel do usuário:', err)
+      const msg = getErrorMessage(err)
+      toast({
+        title: 'Erro ao alterar papel do usuário',
+        description: msg || 'Verifique as permissões de acesso ou tente novamente.',
+        variant: 'destructive',
+      })
     } finally {
       setSubmitting(false)
     }
   }
 
   const handleToggleAtivo = async (user: User) => {
+    const nextStatus = !user.ativo
     try {
-      await userService.updateAtivo(user.id, !user.ativo)
-      toast({ title: `Usuário ${!user.ativo ? 'ativado' : 'desativado'} com sucesso!` })
-      await loadUsers()
+      const updated = await userService.updateAtivo(user.id, nextStatus)
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, ativo: updated.ativo } : u)))
+      toast({
+        title: `Usuário ${nextStatus ? 'ativado' : 'desativado'} com sucesso!`,
+        description: `${user.name || user.email} agora está ${nextStatus ? 'ativo' : 'inativo'}.`,
+      })
     } catch (err) {
-      console.error(err)
-      toast({ title: 'Erro ao alterar status do usuário', variant: 'destructive' })
+      console.error('Erro ao alterar status:', err)
+      toast({
+        title: 'Erro ao alterar status do usuário',
+        description: getErrorMessage(err),
+        variant: 'destructive',
+      })
     }
   }
 
   const handleDeleteUser = async () => {
     if (!deleteUser) return
+    const deletedId = deleteUser.id
+    const userName = deleteUser.name || deleteUser.email
+
     setDeleting(true)
     try {
-      await userService.delete(deleteUser.id)
+      await userService.delete(deletedId)
+      setUsers((prev) => prev.filter((u) => u.id !== deletedId))
       toast({
         title: 'Usuário excluído com sucesso!',
-        description: `A conta de ${deleteUser.name || deleteUser.email} foi removida.`,
+        description: `A conta de ${userName} foi removida.`,
       })
       setDeleteUser(null)
-      await loadUsers()
     } catch (err) {
-      console.error(err)
-      toast({ title: 'Erro ao excluir usuário', variant: 'destructive' })
+      console.error('Erro ao excluir usuário:', err)
+      toast({
+        title: 'Erro ao excluir usuário',
+        description: getErrorMessage(err),
+        variant: 'destructive',
+      })
     } finally {
       setDeleting(false)
     }
@@ -168,7 +234,7 @@ export const Usuarios: React.FC = () => {
         <div>
           <h2 className="text-xl font-bold text-slate-900">Gestão de Usuários e Acessos</h2>
           <p className="text-xs text-slate-500">
-            Controle colaboradores com papel Básico ou Master (acesso total).
+            Controle colaboradores com papel Básico, Intermediário ou Master (acesso total).
           </p>
         </div>
 
