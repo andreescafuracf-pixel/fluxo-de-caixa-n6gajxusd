@@ -5,6 +5,8 @@ import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { Layout } from '@/components/Layout'
 import { Toaster } from '@/components/ui/toaster'
 
+import { useAuth } from '@/contexts/AuthContext'
+
 // Pages
 import { Login } from '@/pages/Login'
 import { NovoLancamento } from '@/pages/NovoLancamento'
@@ -19,6 +21,24 @@ import { Configuracoes } from '@/pages/Configuracoes'
 import { Perfil } from '@/pages/Perfil'
 import NotFound from '@/pages/NotFound'
 
+function RootRedirect() {
+  const { user, role, isLoading } = useAuth()
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-cyan-600 border-t-transparent" />
+      </div>
+    )
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />
+  }
+  if (role === 'master') {
+    return <Navigate to="/dashboard" replace />
+  }
+  return <Navigate to="/novo-lancamento" replace />
+}
+
 export function App() {
   return (
     <BrowserRouter>
@@ -27,8 +47,8 @@ export function App() {
           {/* Public Route */}
           <Route path="/login" element={<Login />} />
 
-          {/* Protected App Routes inside Layout (any authenticated user) */}
-          <Route element={<ProtectedRoute />}>
+          {/* Common routes for all authenticated users */}
+          <Route element={<ProtectedRoute allowedRoles={['basic', 'intermediate', 'master']} />}>
             <Route
               path="/novo-lancamento"
               element={
@@ -47,16 +67,8 @@ export function App() {
             />
           </Route>
 
-          {/* Master-only routes */}
-          <Route element={<ProtectedRoute allowedRoles={['master']} />}>
-            <Route
-              path="/dashboard"
-              element={
-                <Layout>
-                  <Dashboard />
-                </Layout>
-              }
-            />
+          {/* Routes accessible to intermediate and master */}
+          <Route element={<ProtectedRoute allowedRoles={['intermediate', 'master']} />}>
             <Route
               path="/planilhas"
               element={
@@ -70,6 +82,18 @@ export function App() {
               element={
                 <Layout>
                   <PendenciasNF />
+                </Layout>
+              }
+            />
+          </Route>
+
+          {/* Master-only routes */}
+          <Route element={<ProtectedRoute allowedRoles={['master']} />}>
+            <Route
+              path="/dashboard"
+              element={
+                <Layout>
+                  <Dashboard />
                 </Layout>
               }
             />
@@ -116,7 +140,7 @@ export function App() {
           </Route>
 
           {/* Redirect root */}
-          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="/" element={<RootRedirect />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <Toaster />

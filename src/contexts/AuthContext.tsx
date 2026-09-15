@@ -4,7 +4,7 @@ import { User } from '@/types'
 
 interface AuthContextType {
   user: User | null
-  role: 'basic' | 'master' | null
+  role: 'basic' | 'intermediate' | 'master' | null
   isLoading: boolean
   login: (email: string, password: string) => Promise<{ record: User }>
   logout: () => void

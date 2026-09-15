@@ -34,9 +34,8 @@ export const Login: React.FC = () => {
   const [forgotError, setForgotError] = useState<string | null>(null)
 
   if (user) {
-    const isMaster = user.role === 'master'
-    // Master lands on the dashboard, basic lands on Novo Lançamento
-    if (isMaster) {
+    // Master lands on the dashboard, basic/intermediate land on Novo Lançamento
+    if (user.role === 'master') {
       return <Navigate to="/dashboard" replace />
     }
     return <Navigate to="/novo-lancamento" replace />
@@ -61,7 +60,7 @@ export const Login: React.FC = () => {
     try {
       const { record } = await login(email.trim(), password)
 
-      // Master lands on the dashboard, basic lands on Novo Lançamento
+      // Master lands on the dashboard, basic/intermediate land on Novo Lançamento
       if (record.role === 'master') {
         navigate('/dashboard')
       } else {

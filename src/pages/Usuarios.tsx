@@ -3,6 +3,7 @@ import { userService } from '@/services/api'
 import { User, UserRole } from '@/types'
 import { useAuth } from '@/contexts/AuthContext'
 import { formatDateBR } from '@/hooks/use-current-balance'
+import { cn } from '@/lib/utils'
 
 import {
   Users,
@@ -197,13 +198,20 @@ export const Usuarios: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {users.map((u) => {
                 const isMaster = u.role === 'master'
+                const isIntermediate = u.role === 'intermediate'
                 const isSelf = u.id === currentUser?.id
                 const isAtivo = u.ativo !== false
 
                 const roleBadgeClass = isMaster
                   ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                  : 'bg-slate-100 text-slate-800 border-slate-300'
-                const roleBadgeText = isMaster ? 'MASTER' : 'BÁSICO'
+                  : isIntermediate
+                    ? 'bg-cyan-100 text-cyan-800 border-cyan-300'
+                    : 'bg-slate-100 text-slate-800 border-slate-300'
+                const roleBadgeText = isMaster
+                  ? 'MASTER'
+                  : isIntermediate
+                    ? 'INTERMEDIÁRIO'
+                    : 'BÁSICO'
 
                 return (
                   <tr key={u.id} className="hover:bg-slate-50 transition-colors">
@@ -243,8 +251,7 @@ export const Usuarios: React.FC = () => {
                               size="sm"
                               onClick={() => {
                                 setRoleChangeUser(u)
-                                // Toggle between basic and master
-                                setTargetRole(isMaster ? 'basic' : 'master')
+                                setTargetRole(u.role || 'basic')
                               }}
                               className="h-7 text-[11px] px-2"
                             >
@@ -332,8 +339,11 @@ export const Usuarios: React.FC = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="basic">Básico (Apenas Novo Lançamento)</SelectItem>
+                  <SelectItem value="intermediate">
+                    Intermediário (Novo Lançamento, Planilhas, Pendências NF)
+                  </SelectItem>
                   <SelectItem value="master">
-                    Master (Acesso Total + Dashboard + Planilhas)
+                    Master (Acesso Total + Dashboard + Configurações)
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -341,8 +351,9 @@ export const Usuarios: React.FC = () => {
 
             <p className="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded border border-slate-200">
               * A senha temporária do usuário será definida como <strong>Skip@Pass</strong>.
-              <br />O primeiro acesso deverá trocar a senha. Papeis: Básico (só Novo Lançamento) e
-              Master (acesso total).
+              <br />
+              Papeis: Básico (só Novo Lançamento), Intermediário (Novo Lançamento, Planilhas,
+              Pendências NF) e Master (acesso total).
             </p>
 
             <DialogFooter className="pt-2">
@@ -385,7 +396,12 @@ export const Usuarios: React.FC = () => {
                 <strong>E-mail:</strong> {deleteUser.email || '—'}
               </p>
               <p>
-                <strong>Papel:</strong> {deleteUser.role === 'master' ? 'MASTER' : 'BÁSICO'}
+                <strong>Papel:</strong>{' '}
+                {deleteUser.role === 'master'
+                  ? 'MASTER'
+                  : deleteUser.role === 'intermediate'
+                    ? 'INTERMEDIÁRIO'
+                    : 'BÁSICO'}
               </p>
             </div>
           )}
@@ -406,19 +422,37 @@ export const Usuarios: React.FC = () => {
         </DialogContent>
       </Dialog>
 
-      {/* CHANGE ROLE CONFIRMATION */}
+      {/* CHANGE ROLE MODAL */}
       <Dialog open={!!roleChangeUser} onOpenChange={(open) => !open && setRoleChangeUser(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-600" />
-              Confirmar Alteração de Papel
+              <ShieldCheck className="h-5 w-5 text-cyan-700" />
+              Alterar Papel de Acesso
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Você está alterando o papel de <strong>{roleChangeUser?.name}</strong> para{' '}
-              <strong>{targetRole.toUpperCase()}</strong>.
+              Selecione o novo nível de permissão para{' '}
+              <strong>{roleChangeUser?.name || roleChangeUser?.email}</strong>.
             </DialogDescription>
           </DialogHeader>
+
+          <div className="space-y-3 py-2">
+            <Label className="text-xs font-semibold text-slate-700">Novo Papel</Label>
+            <Select value={targetRole} onValueChange={(v) => setTargetRole(v as UserRole)}>
+              <SelectTrigger className="h-10 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="basic">Básico (Apenas Novo Lançamento)</SelectItem>
+                <SelectItem value="intermediate">
+                  Intermediário (Novo Lançamento, Planilhas, Pendências NF)
+                </SelectItem>
+                <SelectItem value="master">
+                  Master (Acesso Total + Dashboard + Configurações)
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
           <DialogFooter className="pt-2">
             <Button variant="outline" onClick={() => setRoleChangeUser(null)}>
@@ -429,7 +463,7 @@ export const Usuarios: React.FC = () => {
               disabled={submitting}
               className="bg-[#0a2540] hover:bg-[#071d33] text-white"
             >
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Confirmar'}
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Salvar Alteração'}
             </Button>
           </DialogFooter>
         </DialogContent>

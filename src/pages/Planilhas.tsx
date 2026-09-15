@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { transactionService, categoryService, settingsService, userService } from '@/services/api'
 import { Transaction, ExpenseCategory, Settings, User } from '@/types'
 import { formatBRL, formatDateBR } from '@/hooks/use-current-balance'
+import { useAuth } from '@/contexts/AuthContext'
 import { useRealtime } from '@/hooks/use-realtime'
 import { exportToExcel, exportToPDF } from '@/lib/exportUtils'
 
@@ -43,6 +44,8 @@ type PeriodPreset = 'dia' | 'semana' | 'mes' | 'ano' | 'custom' | 'todos'
 
 export const Planilhas: React.FC = () => {
   const { toast } = useToast()
+  const { role } = useAuth()
+  const canDelete = role === 'master'
 
   const [activeTab, setActiveTab] = useState<'entradas' | 'saidas'>('entradas')
   const [transactions, setTransactions] = useState<Transaction[]>([])
@@ -688,17 +691,21 @@ export const Planilhas: React.FC = () => {
                                 size="icon"
                                 onClick={() => setEditTx(t)}
                                 className="h-7 w-7 text-slate-500 hover:text-emerald-600"
+                                title="Editar Lançamento"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                               </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => setDeleteTx(t)}
-                                className="h-7 w-7 text-slate-500 hover:text-rose-600"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
+                              {canDelete && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => setDeleteTx(t)}
+                                  className="h-7 w-7 text-slate-500 hover:text-rose-600"
+                                  title="Excluir Lançamento"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -820,17 +827,21 @@ export const Planilhas: React.FC = () => {
                                 size="icon"
                                 onClick={() => setEditTx(t)}
                                 className="h-7 w-7 text-slate-500 hover:text-emerald-600"
+                                title="Editar Lançamento"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                               </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => setDeleteTx(t)}
-                                className="h-7 w-7 text-slate-500 hover:text-rose-600"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
+                              {canDelete && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => setDeleteTx(t)}
+                                  className="h-7 w-7 text-slate-500 hover:text-rose-600"
+                                  title="Excluir Lançamento"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
                             </div>
                           </td>
                         </tr>

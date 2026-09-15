@@ -40,13 +40,14 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [mobileOpen, setMobileOpen] = useState<boolean>(false)
 
   const isMaster = role === 'master'
+  const isIntermediate = role === 'intermediate'
 
   const navigationItems = [
     {
       title: 'Novo Lançamento',
       path: '/novo-lancamento',
       icon: PlusCircle,
-      roles: ['basic', 'master'],
+      roles: ['basic', 'intermediate', 'master'],
     },
     {
       title: 'Dashboard Gerencial',
@@ -58,13 +59,13 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       title: 'Planilhas',
       path: '/planilhas',
       icon: TableProperties,
-      roles: ['master'],
+      roles: ['intermediate', 'master'],
     },
     {
       title: 'Pendências NF',
       path: '/pendencias-nf',
       icon: FileCheck,
-      roles: ['master'],
+      roles: ['intermediate', 'master'],
     },
     {
       title: 'Relatório Semanal',
@@ -188,17 +189,25 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               </span>
               <span className="truncate text-[11px] text-slate-500">{user?.email || '—'}</span>
               <span className="truncate text-[11px] text-slate-500">
-                {isMaster ? 'Administrador Master' : 'Colaborador'}
+                {isMaster
+                  ? 'Administrador Master'
+                  : isIntermediate
+                    ? 'Intermediário'
+                    : 'Colaborador'}
               </span>
               <span className="mt-0.5 inline-block text-[10px]">
                 <Badge
                   variant={isMaster ? 'default' : 'secondary'}
                   className={cn(
                     'text-[9px] px-1.5 py-0',
-                    isMaster ? 'bg-[#0a2540] text-white' : 'bg-slate-200 text-slate-700',
+                    isMaster
+                      ? 'bg-[#0a2540] text-white'
+                      : isIntermediate
+                        ? 'bg-cyan-100 text-cyan-900 border border-cyan-300'
+                        : 'bg-slate-200 text-slate-700',
                   )}
                 >
-                  {isMaster ? 'MASTER' : 'BÁSICO'}
+                  {isMaster ? 'MASTER' : isIntermediate ? 'INTERMEDIÁRIO' : 'BÁSICO'}
                 </Badge>
               </span>
             </div>
