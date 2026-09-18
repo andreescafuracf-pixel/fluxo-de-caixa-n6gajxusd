@@ -715,17 +715,19 @@ export const Planilhas: React.FC = () => {
                     })
                   )}
                 </tbody>
-                <tfoot>
-                  <tr className="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300 text-xs">
-                    <td colSpan={5} className="p-3 uppercase">
-                      TOTAL DE ENTRADAS DO PERÍODO
-                    </td>
-                    <td className="p-3 text-right text-emerald-700 font-extrabold">
-                      {formatBRL(totalEntradas)}
-                    </td>
-                    <td colSpan={4} />
-                  </tr>
-                </tfoot>
+                {role !== 'intermediate' && (
+                  <tfoot>
+                    <tr className="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300 text-xs">
+                      <td colSpan={5} className="p-3 uppercase">
+                        TOTAL DE ENTRADAS DO PERÍODO
+                      </td>
+                      <td className="p-3 text-right text-emerald-700 font-extrabold">
+                        {formatBRL(totalEntradas)}
+                      </td>
+                      <td colSpan={4} />
+                    </tr>
+                  </tfoot>
+                )}
               </table>
             </div>
           </div>
@@ -851,17 +853,19 @@ export const Planilhas: React.FC = () => {
                     })
                   )}
                 </tbody>
-                <tfoot>
-                  <tr className="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300 text-xs">
-                    <td colSpan={6} className="p-3 uppercase">
-                      TOTAL DE SAÍDAS DO PERÍODO
-                    </td>
-                    <td className="p-3 text-right text-rose-700 font-extrabold">
-                      {formatBRL(totalSaidas)}
-                    </td>
-                    <td colSpan={3} />
-                  </tr>
-                </tfoot>
+                {role !== 'intermediate' && (
+                  <tfoot>
+                    <tr className="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300 text-xs">
+                      <td colSpan={6} className="p-3 uppercase">
+                        TOTAL DE SAÍDAS DO PERÍODO
+                      </td>
+                      <td className="p-3 text-right text-rose-700 font-extrabold">
+                        {formatBRL(totalSaidas)}
+                      </td>
+                      <td colSpan={3} />
+                    </tr>
+                  </tfoot>
+                )}
               </table>
             </div>
           </div>
