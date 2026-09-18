@@ -424,62 +424,64 @@ export const Planilhas: React.FC = () => {
         </div>
       </div>
 
-      {/* Balance Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-slate-200 bg-white">
-          <CardContent className="p-4">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Saldo Inicial Período
-            </span>
-            <div className="text-xl font-bold text-slate-900 mt-1">
-              {formatBRL(saldoInicialPeriodo)}
-            </div>
-          </CardContent>
-        </Card>
+      {/* Balance Summary Cards - ocultos para perfil intermediário */}
+      {role !== 'intermediate' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="border-slate-200 bg-white">
+            <CardContent className="p-4">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Saldo Inicial Período
+              </span>
+              <div className="text-xl font-bold text-slate-900 mt-1">
+                {formatBRL(saldoInicialPeriodo)}
+              </div>
+            </CardContent>
+          </Card>
 
-        <Card className="border-emerald-200 bg-emerald-50/30">
-          <CardContent className="p-4">
-            <span className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">
-              + Total Entradas
-            </span>
-            <div className="text-xl font-bold text-emerald-700 mt-1">
-              {formatBRL(totalEntradas)}
-            </div>
-          </CardContent>
-        </Card>
+          <Card className="border-emerald-200 bg-emerald-50/30">
+            <CardContent className="p-4">
+              <span className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">
+                + Total Entradas
+              </span>
+              <div className="text-xl font-bold text-emerald-700 mt-1">
+                {formatBRL(totalEntradas)}
+              </div>
+            </CardContent>
+          </Card>
 
-        <Card className="border-rose-200 bg-rose-50/30">
-          <CardContent className="p-4">
-            <span className="text-xs font-semibold text-rose-700 uppercase tracking-wider">
-              – Total Saídas
-            </span>
-            <div className="text-xl font-bold text-rose-700 mt-1">{formatBRL(totalSaidas)}</div>
-          </CardContent>
-        </Card>
+          <Card className="border-rose-200 bg-rose-50/30">
+            <CardContent className="p-4">
+              <span className="text-xs font-semibold text-rose-700 uppercase tracking-wider">
+                – Total Saídas
+              </span>
+              <div className="text-xl font-bold text-rose-700 mt-1">{formatBRL(totalSaidas)}</div>
+            </CardContent>
+          </Card>
 
-        <Card
-          className={cn(
-            'border-2',
-            saldoAtualPeriodo >= 0
-              ? 'border-emerald-500 bg-emerald-50/60'
-              : 'border-rose-500 bg-rose-50/60',
-          )}
-        >
-          <CardContent className="p-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
-              = Saldo Atual Período
-            </span>
-            <div
-              className={cn(
-                'text-xl font-extrabold mt-1',
-                saldoAtualPeriodo >= 0 ? 'text-emerald-800' : 'text-rose-800',
-              )}
-            >
-              {formatBRL(saldoAtualPeriodo)}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          <Card
+            className={cn(
+              'border-2',
+              saldoAtualPeriodo >= 0
+                ? 'border-emerald-500 bg-emerald-50/60'
+                : 'border-rose-500 bg-rose-50/60',
+            )}
+          >
+            <CardContent className="p-4">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                = Saldo Atual Período
+              </span>
+              <div
+                className={cn(
+                  'text-xl font-extrabold mt-1',
+                  saldoAtualPeriodo >= 0 ? 'text-emerald-800' : 'text-rose-800',
+                )}
+              >
+                {formatBRL(saldoAtualPeriodo)}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Filter Bar */}
       <Card className="border-slate-200 bg-white shadow-sm">
