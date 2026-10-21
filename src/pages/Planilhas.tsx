@@ -127,6 +127,7 @@ export const Planilhas: React.FC = () => {
       setStartDate('')
       setEndDate('')
     }
+    // Note: if periodPreset === 'custom', preserve existing startDate and endDate
   }, [periodPreset])
 
   // Filtered Transactions with proper sorting (most recent first)
@@ -239,7 +240,12 @@ export const Planilhas: React.FC = () => {
   const saldoAtualPeriodo = saldoInicialPeriodo + totalEntradas - totalSaidas
 
   const clearFilters = () => {
+    const now = new Date()
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1)
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0)
     setPeriodPreset('mes')
+    setStartDate(formatLocalDate(firstDay))
+    setEndDate(formatLocalDate(lastDay))
     setSelectedCategory('todas')
     setSelectedRecebimento('todos')
     setSelectedTipoDespesa('todos')
@@ -500,7 +506,7 @@ export const Planilhas: React.FC = () => {
 
             {/* Period Preset */}
             <Select value={periodPreset} onValueChange={(v) => setPeriodPreset(v as PeriodPreset)}>
-              <SelectTrigger className="w-[140px] h-9 text-xs">
+              <SelectTrigger className="w-[160px] h-9 text-xs">
                 <SelectValue placeholder="Período" />
               </SelectTrigger>
               <SelectContent>
@@ -508,9 +514,52 @@ export const Planilhas: React.FC = () => {
                 <SelectItem value="semana">Esta Semana</SelectItem>
                 <SelectItem value="mes">Este Mês</SelectItem>
                 <SelectItem value="ano">Este Ano</SelectItem>
+                <SelectItem value="custom">Período personalizado</SelectItem>
                 <SelectItem value="todos">Todo o Histórico</SelectItem>
               </SelectContent>
             </Select>
+
+            {/* Custom Date Inputs (De / Até) */}
+            <div className="flex items-center gap-1.5 bg-slate-50/70 border border-slate-200 rounded-md px-2 py-0.5">
+              <span className="text-[11px] font-medium text-slate-500">De:</span>
+              <Input
+                type="date"
+                value={startDate}
+                onChange={(e) => {
+                  setStartDate(e.target.value)
+                  setPeriodPreset('custom')
+                }}
+                className="h-8 text-xs w-[125px] px-1.5 py-1 bg-white border-slate-200 focus-visible:ring-1"
+                placeholder="dd/mm/aaaa"
+                title="Data inicial"
+              />
+              <span className="text-[11px] font-medium text-slate-500">Até:</span>
+              <Input
+                type="date"
+                value={endDate}
+                onChange={(e) => {
+                  setEndDate(e.target.value)
+                  setPeriodPreset('custom')
+                }}
+                className="h-8 text-xs w-[125px] px-1.5 py-1 bg-white border-slate-200 focus-visible:ring-1"
+                placeholder="dd/mm/aaaa"
+                title="Data final"
+              />
+              {(startDate || endDate) && periodPreset === 'custom' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStartDate('')
+                    setEndDate('')
+                    setPeriodPreset('todos')
+                  }}
+                  className="text-slate-400 hover:text-slate-600 p-0.5"
+                  title="Limpar datas"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
 
             {/* Category Filter */}
             <Select value={selectedCategory} onValueChange={setSelectedCategory}>
