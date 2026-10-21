@@ -520,7 +520,7 @@ export const Planilhas: React.FC = () => {
             </Select>
 
             {/* Custom Date Inputs (De / Até) */}
-            <div className="flex items-center gap-1.5 bg-slate-50/70 border border-slate-200 rounded-md px-2 py-0.5">
+            <div className="flex items-center gap-1.5 bg-slate-50/70 border border-slate-200 rounded-md px-2 py-0.5 shrink-0">
               <span className="text-[11px] font-medium text-slate-500">De:</span>
               <Input
                 type="date"
@@ -529,9 +529,9 @@ export const Planilhas: React.FC = () => {
                   setStartDate(e.target.value)
                   setPeriodPreset('custom')
                 }}
-                className="h-8 text-xs w-[125px] px-1.5 py-1 bg-white border-slate-200 focus-visible:ring-1"
+                className="h-8 text-xs w-[130px] min-w-[125px] px-1.5 py-1 bg-white border-slate-200 focus-visible:ring-1"
                 placeholder="dd/mm/aaaa"
-                title="Data inicial"
+                title="Data inicial (dd/mm/aaaa)"
               />
               <span className="text-[11px] font-medium text-slate-500">Até:</span>
               <Input
@@ -541,9 +541,9 @@ export const Planilhas: React.FC = () => {
                   setEndDate(e.target.value)
                   setPeriodPreset('custom')
                 }}
-                className="h-8 text-xs w-[125px] px-1.5 py-1 bg-white border-slate-200 focus-visible:ring-1"
+                className="h-8 text-xs w-[130px] min-w-[125px] px-1.5 py-1 bg-white border-slate-200 focus-visible:ring-1"
                 placeholder="dd/mm/aaaa"
-                title="Data final"
+                title="Data final (dd/mm/aaaa)"
               />
               {(startDate || endDate) && periodPreset === 'custom' && (
                 <button
@@ -633,6 +633,7 @@ export const Planilhas: React.FC = () => {
               size="sm"
               onClick={clearFilters}
               className="h-9 text-xs text-slate-500 hover:text-slate-900"
+              title="Limpar todos os filtros e resetar para o mês atual"
             >
               <X className="h-3.5 w-3.5 mr-1" /> Limpar
             </Button>
