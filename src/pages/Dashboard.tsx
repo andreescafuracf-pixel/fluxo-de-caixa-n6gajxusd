@@ -33,6 +33,7 @@ import {
   ArrowDownRight,
   FileCheck,
   BarChart3,
+  Calendar,
   X,
 } from 'lucide-react'
 
@@ -376,6 +377,18 @@ export const Dashboard: React.FC = () => {
               <SelectItem value="todos">Todo o Histórico</SelectItem>
             </SelectContent>
           </Select>
+
+          {/* Chip do período ativo — sempre visível, mesmo com o dropdown fechado */}
+          {(startDate || endDate) && (
+            <span
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 bg-slate-50 border border-slate-200 rounded-md px-2 h-9 whitespace-nowrap"
+              title="Período aplicado nos indicadores e gráficos"
+            >
+              <Calendar className="h-3 w-3 text-slate-400" />
+              {startDate ? formatDateBR(startDate) : 'Início'} –{' '}
+              {endDate ? formatDateBR(endDate) : 'Hoje'}
+            </span>
+          )}
 
           {/* Custom Date Inputs (De / Até) — exibidos apenas em "Período personalizado" */}
           {periodPreset === 'custom' && (
