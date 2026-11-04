@@ -32,9 +32,12 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   FileCheck,
+  BarChart3,
+  X,
 } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -44,7 +47,24 @@ import {
 } from '@/components/ui/select'
 import { cn, formatLocalDate, getTxDate } from '@/lib/utils'
 
-type PeriodPreset = 'dia' | 'semana' | 'mes' | 'ano' | 'todos'
+type PeriodPreset = 'dia' | 'semana' | 'mes' | 'ano' | 'custom' | 'todos'
+
+// Default boundaries: current month (calculated in local timezone, no UTC shift)
+const getMonthBounds = () => {
+  const now = new Date()
+  return {
+    start: formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 1)),
+    end: formatLocalDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+  }
+}
+
+// Friendly empty state for charts when the selected period has no transactions
+const EmptyChartState: React.FC<{ message?: string }> = ({ message }) => (
+  <div className="h-full flex flex-col items-center justify-center text-center gap-2">
+    <BarChart3 className="h-7 w-7 text-slate-300" />
+    <span className="text-xs text-slate-400">{message || 'Sem dados no período selecionado'}</span>
+  </div>
+)
 
 export const Dashboard: React.FC = () => {
   const [transactions, setTransactions] = useState<Transaction[]>([])
@@ -54,6 +74,8 @@ export const Dashboard: React.FC = () => {
 
   // Filters
   const [periodPreset, setPeriodPreset] = useState<PeriodPreset>('mes')
+  const [startDate, setStartDate] = useState<string>(() => getMonthBounds().start)
+  const [endDate, setEndDate] = useState<string>(() => getMonthBounds().end)
   const [selectedCategory, setSelectedCategory] = useState<string>('todas')
   const [selectedRecebimento, setSelectedRecebimento] = useState<string>('todos')
   const [selectedTipoDespesa, setSelectedTipoDespesa] = useState<string>('todos')
@@ -84,38 +106,34 @@ export const Dashboard: React.FC = () => {
     loadData()
   })
 
-  // Calculate Date Boundaries
-  const { startDate, endDate } = useMemo(() => {
+  // Calculate Date Boundaries based on Period Preset (local timezone, no UTC shift)
+  useEffect(() => {
     const now = new Date()
 
     if (periodPreset === 'dia') {
       const todayStr = formatLocalDate(now)
-      return { startDate: todayStr, endDate: todayStr }
+      setStartDate(todayStr)
+      setEndDate(todayStr)
     } else if (periodPreset === 'semana') {
-      const currentDay = now.getDay()
+      const currentDay = now.getDay() // 0 is Sunday, 1 is Monday...
       const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay
       const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday)
       const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)
-      return {
-        startDate: formatLocalDate(monday),
-        endDate: formatLocalDate(sunday),
-      }
+      setStartDate(formatLocalDate(monday))
+      setEndDate(formatLocalDate(sunday))
     } else if (periodPreset === 'mes') {
-      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1)
-      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-      return {
-        startDate: formatLocalDate(firstDay),
-        endDate: formatLocalDate(lastDay),
-      }
+      setStartDate(getMonthBounds().start)
+      setEndDate(getMonthBounds().end)
     } else if (periodPreset === 'ano') {
       const firstDay = new Date(now.getFullYear(), 0, 1)
       const lastDay = new Date(now.getFullYear(), 11, 31)
-      return {
-        startDate: formatLocalDate(firstDay),
-        endDate: formatLocalDate(lastDay),
-      }
+      setStartDate(formatLocalDate(firstDay))
+      setEndDate(formatLocalDate(lastDay))
+    } else if (periodPreset === 'todos') {
+      setStartDate('')
+      setEndDate('')
     }
-    return { startDate: '', endDate: '' }
+    // Note: if periodPreset === 'custom', preserve existing startDate and endDate
   }, [periodPreset])
 
   // Filtered List
@@ -196,8 +214,8 @@ export const Dashboard: React.FC = () => {
   )
 
   const qtdNfPendentes = useMemo(
-    () => transactions.filter((t) => t.nf_status === 'pendente').length,
-    [transactions],
+    () => filteredTxs.filter((t) => t.nf_status === 'pendente').length,
+    [filteredTxs],
   )
 
   // --- CHART DATA PREPARATION ---
@@ -346,7 +364,7 @@ export const Dashboard: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2">
           <Select value={periodPreset} onValueChange={(v) => setPeriodPreset(v as PeriodPreset)}>
-            <SelectTrigger className="w-[140px] h-9 text-xs">
+            <SelectTrigger className="w-[160px] h-9 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -354,9 +372,54 @@ export const Dashboard: React.FC = () => {
               <SelectItem value="semana">Esta Semana</SelectItem>
               <SelectItem value="mes">Este Mês</SelectItem>
               <SelectItem value="ano">Este Ano</SelectItem>
-              <SelectItem value="todos">Todo o Período</SelectItem>
+              <SelectItem value="custom">Período personalizado</SelectItem>
+              <SelectItem value="todos">Todo o Histórico</SelectItem>
             </SelectContent>
           </Select>
+
+          {/* Custom Date Inputs (De / Até) — exibidos apenas em "Período personalizado" */}
+          {periodPreset === 'custom' && (
+            <div className="flex items-center gap-1.5 bg-slate-50/70 border border-slate-200 rounded-md px-2 py-0.5 shrink-0">
+              <span className="text-[11px] font-medium text-slate-500">De:</span>
+              <Input
+                type="date"
+                value={startDate}
+                onChange={(e) => {
+                  setStartDate(e.target.value)
+                  setPeriodPreset('custom')
+                }}
+                className="h-8 text-xs w-[130px] min-w-[125px] px-1.5 py-1 bg-white border-slate-200 focus-visible:ring-1"
+                placeholder="dd/mm/aaaa"
+                title="Data inicial (dd/mm/aaaa)"
+              />
+              <span className="text-[11px] font-medium text-slate-500">Até:</span>
+              <Input
+                type="date"
+                value={endDate}
+                onChange={(e) => {
+                  setEndDate(e.target.value)
+                  setPeriodPreset('custom')
+                }}
+                className="h-8 text-xs w-[130px] min-w-[125px] px-1.5 py-1 bg-white border-slate-200 focus-visible:ring-1"
+                placeholder="dd/mm/aaaa"
+                title="Data final (dd/mm/aaaa)"
+              />
+              {(startDate || endDate) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStartDate('')
+                    setEndDate('')
+                    setPeriodPreset('todos')
+                  }}
+                  className="text-slate-400 hover:text-slate-600 p-0.5"
+                  title="Limpar datas"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          )}
 
           <Select value={selectedCategory} onValueChange={setSelectedCategory}>
             <SelectTrigger className="w-[150px] h-9 text-xs">
@@ -587,17 +650,26 @@ export const Dashboard: React.FC = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="h-64 pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chart1EntradasVsSaidas}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="data" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip formatter={(val: any) => formatBRL(Number(val))} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="entradas" name="Entradas (R$)" fill="#00a8cc" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="saidas" name="Saídas (R$)" fill="#e11d48" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            {chart1EntradasVsSaidas.length === 0 ? (
+              <EmptyChartState />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chart1EntradasVsSaidas}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <XAxis dataKey="data" tick={{ fontSize: 10 }} />
+                  <YAxis tick={{ fontSize: 10 }} />
+                  <Tooltip formatter={(val: any) => formatBRL(Number(val))} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Bar
+                    dataKey="entradas"
+                    name="Entradas (R$)"
+                    fill="#00a8cc"
+                    radius={[4, 4, 0, 0]}
+                  />
+                  <Bar dataKey="saidas" name="Saídas (R$)" fill="#e11d48" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
 
@@ -612,22 +684,26 @@ export const Dashboard: React.FC = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="h-64 pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chart2EvolucaoSaldo}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="data" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip formatter={(val: any) => formatBRL(Number(val))} />
-                <Area
-                  type="monotone"
-                  dataKey="saldo"
-                  name="Saldo (R$)"
-                  stroke="#00a8cc"
-                  fill="#cffaff"
-                  strokeWidth={2}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+            {chart2EvolucaoSaldo.length === 0 ? (
+              <EmptyChartState />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chart2EvolucaoSaldo}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <XAxis dataKey="data" tick={{ fontSize: 10 }} />
+                  <YAxis tick={{ fontSize: 10 }} />
+                  <Tooltip formatter={(val: any) => formatBRL(Number(val))} />
+                  <Area
+                    type="monotone"
+                    dataKey="saldo"
+                    name="Saldo (R$)"
+                    stroke="#00a8cc"
+                    fill="#cffaff"
+                    strokeWidth={2}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
 
@@ -678,19 +754,23 @@ export const Dashboard: React.FC = () => {
             <CardDescription className="text-xs">Comparativo direto em barras.</CardDescription>
           </CardHeader>
           <CardContent className="h-64 pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chart4PartVsPlano}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip formatter={(val: any) => formatBRL(Number(val))} />
-                <Bar dataKey="valor" name="Total Recebido (R$)" radius={[4, 4, 0, 0]}>
-                  {chart4PartVsPlano.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.fill} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            {totalEntradas === 0 ? (
+              <EmptyChartState />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chart4PartVsPlano}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 10 }} />
+                  <Tooltip formatter={(val: any) => formatBRL(Number(val))} />
+                  <Bar dataKey="valor" name="Total Recebido (R$)" radius={[4, 4, 0, 0]}>
+                    {chart4PartVsPlano.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.fill} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
 
@@ -705,15 +785,19 @@ export const Dashboard: React.FC = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="h-64 pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart layout="vertical" data={chart5Categorias}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-                <XAxis type="number" tick={{ fontSize: 10 }} />
-                <YAxis dataKey="categoria" type="category" width={110} tick={{ fontSize: 10 }} />
-                <Tooltip formatter={(val: any) => formatBRL(Number(val))} />
-                <Bar dataKey="valor" name="Gasto (R$)" fill="#f43f5e" radius={[0, 4, 4, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            {chart5Categorias.length === 0 ? (
+              <EmptyChartState message="Sem despesas no período" />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart layout="vertical" data={chart5Categorias}>
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                  <XAxis type="number" tick={{ fontSize: 10 }} />
+                  <YAxis dataKey="categoria" type="category" width={110} tick={{ fontSize: 10 }} />
+                  <Tooltip formatter={(val: any) => formatBRL(Number(val))} />
+                  <Bar dataKey="valor" name="Gasto (R$)" fill="#f43f5e" radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
 
@@ -728,22 +812,26 @@ export const Dashboard: React.FC = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="h-64 pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chart6TopDespesas}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis
-                  dataKey="descricao"
-                  tick={{ fontSize: 9 }}
-                  interval={0}
-                  angle={-25}
-                  textAnchor="end"
-                  height={45}
-                />
-                <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip formatter={(val: any) => formatBRL(Number(val))} />
-                <Bar dataKey="valor" name="Valor (R$)" fill="#e11d48" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            {chart6TopDespesas.length === 0 ? (
+              <EmptyChartState message="Sem despesas no período" />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chart6TopDespesas}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <XAxis
+                    dataKey="descricao"
+                    tick={{ fontSize: 9 }}
+                    interval={0}
+                    angle={-25}
+                    textAnchor="end"
+                    height={45}
+                  />
+                  <YAxis tick={{ fontSize: 10 }} />
+                  <Tooltip formatter={(val: any) => formatBRL(Number(val))} />
+                  <Bar dataKey="valor" name="Valor (R$)" fill="#e11d48" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
 
@@ -796,31 +884,35 @@ export const Dashboard: React.FC = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="h-64 pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chart8Evolucao}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="data" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip formatter={(val: any) => formatBRL(Number(val))} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Line
-                  type="monotone"
-                  dataKey="entradas"
-                  name="Entradas"
-                  stroke="#00a8cc"
-                  strokeWidth={2}
-                  dot={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="saidas"
-                  name="Saídas"
-                  stroke="#e11d48"
-                  strokeWidth={2}
-                  dot={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+            {chart8Evolucao.length === 0 ? (
+              <EmptyChartState />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={chart8Evolucao}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <XAxis dataKey="data" tick={{ fontSize: 10 }} />
+                  <YAxis tick={{ fontSize: 10 }} />
+                  <Tooltip formatter={(val: any) => formatBRL(Number(val))} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Line
+                    type="monotone"
+                    dataKey="entradas"
+                    name="Entradas"
+                    stroke="#00a8cc"
+                    strokeWidth={2}
+                    dot={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="saidas"
+                    name="Saídas"
+                    stroke="#e11d48"
+                    strokeWidth={2}
+                    dot={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
       </div>
