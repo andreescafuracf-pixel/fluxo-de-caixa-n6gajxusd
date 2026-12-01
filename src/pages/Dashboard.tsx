@@ -140,6 +140,8 @@ export const Dashboard: React.FC = () => {
   // Filtered List
   const filteredTxs = useMemo(() => {
     return transactions.filter((tx) => {
+      // CAPEX (Obra/Investimento) fica fora de todos os KPIs, gráficos e alertas
+      if (tx.tipo_fluxo === 'capex') return false
       const txEffectiveDate = getTxDate(
         tx.tipo === 'saida' ? tx.data_pagamento || tx.data : tx.data || tx.data_pagamento,
       )
@@ -173,6 +175,8 @@ export const Dashboard: React.FC = () => {
     let base = settings?.saldo_inicial || 0
     if (!startDate) return base
     transactions.forEach((tx) => {
+      // CAPEX não altera o saldo operacional
+      if (tx.tipo_fluxo === 'capex') return
       const txEffectiveDate = getTxDate(
         tx.tipo === 'saida' ? tx.data_pagamento || tx.data : tx.data || tx.data_pagamento,
       )

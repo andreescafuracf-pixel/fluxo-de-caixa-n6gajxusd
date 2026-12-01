@@ -19,7 +19,9 @@ import {
   Plus,
   Receipt,
   FileCheck,
+  HardHat,
 } from 'lucide-react'
+import { CAPEX_CATEGORIAS, CAPEX_TIPO_FLUXO } from '@/lib/capexConstants'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -51,7 +53,7 @@ export const NovoLancamento: React.FC = () => {
 
   // Step 1: Type Selection (null | "entrada" | "saida")
   const [step, setStep] = useState<1 | 2>(1)
-  const [tipo, setTipo] = useState<TransactionTipo | null>(null)
+  const [tipo, setTipo] = useState<TransactionTipo | 'capex' | null>(null)
 
   // Categories list
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
@@ -87,6 +89,14 @@ export const NovoLancamento: React.FC = () => {
   const [mesReferencia, setMesReferencia] = useState('')
   const [possuiNfSaida, setPossuiNfSaida] = useState<'sim' | 'nao' | 'pendente'>('nao')
   const [nfNumeroSaida, setNfNumeroSaida] = useState('')
+
+  // Form Fields - CAPEX (Obra/Investimento) — somente Master
+  const [capexCategoria, setCapexCategoria] = useState<string>('')
+  const [capexFornecedor, setCapexFornecedor] = useState('')
+  const [capexData, setCapexData] = useState<string>(() => getTodayDateStr())
+  const [capexFormaPagamento, setCapexFormaPagamento] = useState<FormaPagamento | ''>('PIX')
+  const [capexNfStatus, setCapexNfStatus] = useState<'sim' | 'nao' | 'pendente'>('nao')
+  const [capexNfNumero, setCapexNfNumero] = useState('')
 
   // Loading & Success states
   const [submitting, setSubmitting] = useState(false)
@@ -136,7 +146,7 @@ export const NovoLancamento: React.FC = () => {
     }
   }
 
-  const handleSelectTipo = (selected: TransactionTipo) => {
+  const handleSelectTipo = (selected: TransactionTipo | 'capex') => {
     setTipo(selected)
     setStep(2)
   }
@@ -149,6 +159,12 @@ export const NovoLancamento: React.FC = () => {
     setDescricao('')
     setValor('')
     setData(today)
+    setCapexCategoria('')
+    setCapexFornecedor('')
+    setCapexData(today)
+    setCapexFormaPagamento('PIX')
+    setCapexNfStatus('nao')
+    setCapexNfNumero('')
     setTipoRecebimento('particular')
     setFontePagadora('')
     setFormaPagamento('PIX')
@@ -191,6 +207,23 @@ export const NovoLancamento: React.FC = () => {
       return
     }
 
+    if (tipo === 'capex' && !capexCategoria) {
+      toast({
+        title: 'Categoria obrigatória',
+        description: 'Selecione a categoria da obra/investimento.',
+        variant: 'destructive',
+      })
+      return
+    }
+    if (tipo === 'capex' && !capexData) {
+      toast({
+        title: 'Data obrigatória',
+        description: 'Informe a data do desembolso.',
+        variant: 'destructive',
+      })
+      return
+    }
+
     if (tipo === 'saida' && !categoria) {
       toast({
         title: 'Categoria obrigatória',
@@ -222,6 +255,30 @@ export const NovoLancamento: React.FC = () => {
           nf_necessaria: nfNecessariaEntrada,
           nf_status: nfStat,
           nf_numero: nfNumeroEntrada.trim() || undefined,
+        })
+      } else if (tipo === 'capex') {
+        // CAPEX (Obra/Investimento) — fluxo separado, somente Master,
+        // fora de Entradas/Saídas, do saldo e dos KPIs operacionais.
+        const nfStat: 'pendente' | 'emitida' | 'nao_aplicavel' =
+          capexNfStatus === 'sim'
+            ? 'emitida'
+            : capexNfStatus === 'pendente'
+              ? 'pendente'
+              : 'nao_aplicavel'
+
+        await transactionService.create({
+          tipo: 'saida' as const,
+          tipo_fluxo: CAPEX_TIPO_FLUXO,
+          capex_categoria: capexCategoria,
+          descricao: descricao.trim(),
+          fonte_pagadora: capexFornecedor.trim() || undefined,
+          valor: valNum,
+          data: capexData,
+          data_pagamento: capexData,
+          forma_pagamento: capexFormaPagamento || undefined,
+          nf_necessaria: capexNfStatus !== 'nao' ? ('sim' as const) : ('nao' as const),
+          nf_status: nfStat,
+          nf_numero: capexNfNumero.trim() || undefined,
         })
       } else {
         // Saída
@@ -383,6 +440,26 @@ export const NovoLancamento: React.FC = () => {
                 Salários, aluguel, fornecedores, contas de consumo e investimentos.
               </span>
             </button>
+
+            {/* CAPEX CARD — somente Master */}
+            {isMaster && (
+              <button
+                type="button"
+                onClick={() => handleSelectTipo('capex')}
+                className="group relative flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-slate-200 bg-white hover:border-amber-500 hover:bg-amber-50/40 transition-all text-center shadow-sm hover:shadow-md cursor-pointer"
+              >
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 group-hover:scale-110 transition-transform mb-4">
+                  <HardHat className="h-10 w-10" />
+                </div>
+                <span className="text-lg font-bold text-slate-900 group-hover:text-amber-800">
+                  Saída de Dinheiro — Obra / CAPEX
+                </span>
+                <span className="text-xs text-slate-500 mt-1">
+                  Investimentos e obras: construção, reforma, equipamentos. Não afeta o saldo
+                  operacional.
+                </span>
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -400,12 +477,18 @@ export const NovoLancamento: React.FC = () => {
                     'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider',
                     tipo === 'entrada'
                       ? 'bg-cyan-100 text-cyan-950 border border-cyan-300'
-                      : 'bg-rose-100 text-rose-800 border border-rose-300',
+                      : tipo === 'capex'
+                        ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                        : 'bg-rose-100 text-rose-800 border border-rose-300',
                   )}
                 >
                   {tipo === 'entrada' ? (
                     <>
                       <ArrowDownCircle className="h-3.5 w-3.5" /> Entrada de Dinheiro
+                    </>
+                  ) : tipo === 'capex' ? (
+                    <>
+                      <HardHat className="h-3.5 w-3.5" /> Saída de Dinheiro — Obra / CAPEX
                     </>
                   ) : (
                     <>
@@ -604,6 +687,177 @@ export const NovoLancamento: React.FC = () => {
                       </div>
                     )}
                   </div>
+                </div>
+              )}
+
+              {/* CAPEX FORM FIELDS — somente Master */}
+              {tipo === 'capex' && (
+                <div className="space-y-4">
+                  {/* Categoria CAPEX */}
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Categoria de Obra/Investimento <span className="text-rose-500">*</span>
+                    </Label>
+                    <Select value={capexCategoria} onValueChange={setCapexCategoria}>
+                      <SelectTrigger className="h-10 text-sm">
+                        <SelectValue placeholder="Selecione a categoria" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CAPEX_CATEGORIAS.map((c) => (
+                          <SelectItem key={c} value={c}>
+                            {c}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Descrição */}
+                  <div className="space-y-1.5">
+                    <Label htmlFor="capex-desc" className="text-xs font-semibold text-slate-700">
+                      Descrição / Identificação da Obra <span className="text-rose-500">*</span>
+                    </Label>
+                    <Input
+                      id="capex-desc"
+                      placeholder="Ex: Reforma da sala de espera, compra de aparelho de raio-X"
+                      value={descricao}
+                      onChange={(e) => setDescricao(e.target.value)}
+                      required
+                      className="h-10 text-sm"
+                    />
+                  </div>
+
+                  {/* Fornecedor (opcional) */}
+                  <div className="space-y-1.5">
+                    <Label htmlFor="capex-forn" className="text-xs font-semibold text-slate-700">
+                      Fornecedor (opcional)
+                    </Label>
+                    <Input
+                      id="capex-forn"
+                      placeholder="Ex: Construtora Almeida LTDA"
+                      value={capexFornecedor}
+                      onChange={(e) => setCapexFornecedor(e.target.value)}
+                      autoComplete="off"
+                      className="h-10 text-sm"
+                    />
+                  </div>
+
+                  {/* Valor e Data do Desembolso */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="capex-valor" className="text-xs font-semibold text-slate-700">
+                        Valor (R$) <span className="text-rose-500">*</span>
+                      </Label>
+                      <Input
+                        id="capex-valor"
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        placeholder="0,00"
+                        value={valor}
+                        onChange={(e) => setValor(e.target.value)}
+                        required
+                        className="h-10 text-sm font-semibold"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="capex-data" className="text-xs font-semibold text-slate-700">
+                        Data do Desembolso <span className="text-rose-500">*</span>
+                      </Label>
+                      <Input
+                        id="capex-data"
+                        type="date"
+                        value={capexData}
+                        onChange={(e) => setCapexData(e.target.value)}
+                        required
+                        className="h-10 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Forma de pagamento */}
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Forma de Pagamento
+                    </Label>
+                    <Select
+                      value={capexFormaPagamento}
+                      onValueChange={(v) => setCapexFormaPagamento(v as FormaPagamento)}
+                    >
+                      <SelectTrigger className="h-10 text-sm">
+                        <SelectValue placeholder="Selecione a forma" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="PIX">PIX</SelectItem>
+                        <SelectItem value="Dinheiro">Dinheiro</SelectItem>
+                        <SelectItem value="Cartão de crédito">Cartão de Crédito</SelectItem>
+                        <SelectItem value="Cartão de débito">Cartão de Débito</SelectItem>
+                        <SelectItem value="Transferência bancária">
+                          Transferência Bancária
+                        </SelectItem>
+                        <SelectItem value="Boleto">Boleto Bancário</SelectItem>
+                        <SelectItem value="Outros">Outros</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* NF CAPEX */}
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Receipt className="h-4 w-4 text-amber-700" />
+                      <Label className="text-xs font-bold text-amber-900">
+                        Possui Nota Fiscal?
+                      </Label>
+                    </div>
+
+                    <RadioGroup
+                      value={capexNfStatus}
+                      onValueChange={(v) => setCapexNfStatus(v as 'sim' | 'nao' | 'pendente')}
+                      className="flex gap-4"
+                    >
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="sim" id="nfc-sim" />
+                        <Label htmlFor="nfc-sim" className="text-xs font-medium cursor-pointer">
+                          Sim
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="nao" id="nfc-nao" />
+                        <Label htmlFor="nfc-nao" className="text-xs font-medium cursor-pointer">
+                          Não
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="pendente" id="nfc-pend" />
+                        <Label htmlFor="nfc-pend" className="text-xs font-medium cursor-pointer">
+                          Pendente
+                        </Label>
+                      </div>
+                    </RadioGroup>
+
+                    {(capexNfStatus === 'sim' || capexNfStatus === 'pendente') && (
+                      <div className="pt-2">
+                        <Label
+                          htmlFor="nf-capex-num"
+                          className="text-xs font-semibold text-slate-700"
+                        >
+                          Nº da Nota Fiscal (Opcional)
+                        </Label>
+                        <Input
+                          id="nf-capex-num"
+                          placeholder="Ex: NF-1092"
+                          value={capexNfNumero}
+                          onChange={(e) => setCapexNfNumero(e.target.value)}
+                          className="h-9 text-sm mt-1 bg-white"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <p className="text-xs text-slate-500">
+                    Este lançamento integra a planilha <strong>Obras / CAPEX</strong> e NÃO entra no
+                    fluxo operacional de Entradas/Saídas nem no saldo.
+                  </p>
                 </div>
               )}
 

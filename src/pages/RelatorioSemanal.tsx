@@ -72,6 +72,8 @@ export const RelatorioSemanal: React.FC = () => {
   // Filtered Transactions for selected week
   const weekTxs = useMemo(() => {
     return transactions.filter((t) => {
+      // CAPEX (Obra/Investimento) fica fora do relatório operacional semanal
+      if (t.tipo_fluxo === 'capex') return false
       const txDate = getTxDate(
         t.tipo === 'saida' ? t.data_pagamento || t.data : t.data || t.data_pagamento,
       )
@@ -136,6 +138,8 @@ export const RelatorioSemanal: React.FC = () => {
     let base = settings?.saldo_inicial || 0
     if (!startDate) return base
     transactions.forEach((tx) => {
+      // CAPEX não altera o saldo operacional
+      if (tx.tipo_fluxo === 'capex') return
       const txDate = getTxDate(
         tx.tipo === 'saida' ? tx.data_pagamento || tx.data : tx.data || tx.data_pagamento,
       )

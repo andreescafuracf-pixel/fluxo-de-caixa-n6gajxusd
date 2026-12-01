@@ -33,6 +33,12 @@ export const transactionService = {
     })
   },
 
+  async getById(id: string): Promise<Transaction> {
+    return await pb.collection('transactions').getOne<Transaction>(id, {
+      expand: 'categoria,created_by,updated_by',
+    })
+  },
+
   async delete(id: string): Promise<boolean> {
     return await pb.collection('transactions').delete(id)
   },

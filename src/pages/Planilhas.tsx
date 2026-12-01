@@ -258,7 +258,7 @@ export const Planilhas: React.FC = () => {
 
   const capexRows = useMemo(() => {
     if (!isMaster) return []
-    const rows = buildCapexRows(capexTransactions, categories).filter((row) => {
+    const rows = buildCapexRows(capexTransactions).filter((row) => {
       if (startDate && row.data < startDate) return false
       if (endDate && row.data > endDate) return false
       if (
@@ -278,15 +278,7 @@ export const Planilhas: React.FC = () => {
       return true
     })
     return rows
-  }, [
-    capexTransactions,
-    categories,
-    isMaster,
-    startDate,
-    endDate,
-    selectedResponsavel,
-    searchQuery,
-  ])
+  }, [capexTransactions, isMaster, startDate, endDate, selectedResponsavel, searchQuery])
 
   const capexTotal = useMemo(() => capexRows.reduce((acc, r) => acc + r.valor, 0), [capexRows])
 
@@ -378,7 +370,7 @@ export const Planilhas: React.FC = () => {
       }
     })
 
-    const sheets = [
+    const sheets: { name: string; data: Record<string, unknown>[] }[] = [
       { name: 'Entradas', data: entradasData },
       { name: 'Saídas', data: saidasData },
     ]

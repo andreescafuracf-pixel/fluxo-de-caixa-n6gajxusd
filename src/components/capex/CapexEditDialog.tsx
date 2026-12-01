@@ -66,7 +66,9 @@ export const CapexEditDialog: React.FC<CapexEditDialogProps> = ({
         setValor(String(t.valor ?? ''))
         setData(t.data_pagamento || t.data || '')
         setFormaPagamento(t.forma_pagamento || '')
-        setNfStatus((t.nf_status as 'sim' | 'nao' | 'pendente') || 'nao')
+        setNfStatus(
+          t.nf_status === 'emitida' ? 'sim' : t.nf_status === 'pendente' ? 'pendente' : 'nao',
+        )
         setNfNumero(t.nf_numero || '')
       })
       .catch(() => {
@@ -92,7 +94,8 @@ export const CapexEditDialog: React.FC<CapexEditDialogProps> = ({
         data_pagamento: data,
         forma_pagamento: (formaPagamento || undefined) as Transaction['forma_pagamento'],
         nf_necessaria: nfNecessaria,
-        nf_status: nfStatus,
+        nf_status:
+          nfStatus === 'sim' ? 'emitida' : nfStatus === 'pendente' ? 'pendente' : 'nao_aplicavel',
         nf_numero: nfNumero || undefined,
         tipo_fluxo: CAPEX_TIPO_FLUXO,
       })

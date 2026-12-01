@@ -16,6 +16,8 @@ export function useCurrentBalance() {
       let total = settings?.saldo_inicial || 0
 
       txs.forEach((tx) => {
+        // CAPEX (Obra/Investimento) não altera o saldo operacional
+        if (tx.tipo_fluxo === 'capex') return
         if (tx.tipo === 'entrada') {
           total += Number(tx.valor || 0)
         } else if (tx.tipo === 'saida') {
