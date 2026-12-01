@@ -119,6 +119,7 @@ export const userService = {
     return await pb.collection('users').create<User>({
       ...data,
       emailVisibility: false,
+      verified: true, // convite interno (sem e-mail de verificação): nasce apto a logar
       password: data.password || 'Skip@Pass',
       passwordConfirm: data.password || 'Skip@Pass',
       ativo: true,
