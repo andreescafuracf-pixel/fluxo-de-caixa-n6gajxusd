@@ -736,7 +736,10 @@ export const Planilhas: React.FC = () => {
       </Card>
 
       {/* Main Tables (Tabs: Entradas / Saídas / Obras-CAPEX) */}
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'entradas' | 'saidas')}>
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab(v as 'entradas' | 'saidas' | 'capex')}
+      >
         <div className="flex items-center justify-between border-b border-slate-200 pb-2">
           <TabsList className="bg-slate-100 p-1">
             <TabsTrigger
