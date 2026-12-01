@@ -43,6 +43,7 @@ export interface Transaction {
   tipo_fluxo?: TipoFluxo
   tipo_recebimento?: TipoRecebimento
   fonte_pagadora?: string
+  capex_categoria?: string
   descricao: string
   valor: number
   data: string

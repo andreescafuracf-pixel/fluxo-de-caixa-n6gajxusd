@@ -1,14 +1,14 @@
 export const CAPEX_TIPO_FLUXO = 'capex' as const
 
-/** Categorias fixas de investimento/obra da planilha CAPEX. */
+/** Categorias fixas de investimento/obra da planilha CAPEX ("Saída de Dinheiro — Obra / CAPEX"). */
 export const CAPEX_CATEGORIAS = [
-  'Obra civil',
+  'Construção',
   'Reforma',
-  'Equipamento',
-  'Móveis e utensílios',
-  'Tecnologia/TI',
-  'Veículo',
-  'Projeto/Projeto executivo',
+  'Equipamentos',
+  'Mobiliário',
+  'Tecnologia',
+  'Veículos',
+  'Projeto/Licença',
   'Outros',
 ] as const
 

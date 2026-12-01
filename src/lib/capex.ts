@@ -1,6 +1,6 @@
 import { Transaction } from '@/types'
 import { getTxDate } from '@/lib/utils'
-import { CAPEX_TIPO_FLUXO } from './capexConstants'
+import { CAPEX_TIPO_FLUXO, CAPEX_CATEGORIAS } from './capexConstants'
 
 export interface CapexRow {
   id: string

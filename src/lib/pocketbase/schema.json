@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T11:37:48.341Z",
+  "generatedAt": "2026-12-01T12:04:06.263Z",
   "collections": [
     {
       "name": "users",
@@ -286,6 +286,22 @@
           "required": false,
           "system": false,
           "selectValues": ["operacional", "capex"]
+        },
+        {
+          "name": "capex_categoria",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "Construção",
+            "Reforma",
+            "Equipamentos",
+            "Mobiliário",
+            "Tecnologia",
+            "Veículos",
+            "Projeto/Licença",
+            "Outros"
+          ]
         }
       ],
       "indexes": [
