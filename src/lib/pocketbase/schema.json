@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-04T14:22:07.389Z",
+  "generatedAt": "2026-12-01T11:37:48.341Z",
   "collections": [
     {
       "name": "users",
@@ -279,6 +279,13 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "tipo_fluxo",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["operacional", "capex"]
         }
       ],
       "indexes": [

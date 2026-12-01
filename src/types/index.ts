@@ -22,6 +22,7 @@ export interface ExpenseCategory {
 }
 
 export type TransactionTipo = 'entrada' | 'saida'
+export type TipoFluxo = 'operacional' | 'capex'
 export type TipoRecebimento = 'particular' | 'plano_saude' | 'outros'
 export type FormaPagamento =
   | 'Dinheiro'
@@ -39,6 +40,7 @@ export type Periodicidade = 'Mensal' | 'Quinzenal' | 'Semanal' | 'Anual' | 'Outr
 export interface Transaction {
   id: string
   tipo: TransactionTipo
+  tipo_fluxo?: TipoFluxo
   tipo_recebimento?: TipoRecebimento
   fonte_pagadora?: string
   descricao: string

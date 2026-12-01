@@ -5,6 +5,9 @@ import { formatBRL, formatDateBR } from '@/hooks/use-current-balance'
 import { useAuth } from '@/contexts/AuthContext'
 import { useRealtime } from '@/hooks/use-realtime'
 import { exportToExcel, exportToPDF } from '@/lib/exportUtils'
+import { buildCapexRows, CapexRow } from '@/lib/capex'
+import { CAPEX_TIPO_FLUXO } from '@/lib/capexConstants'
+import { CapexEditDialog } from '@/components/capex/CapexEditDialog'
 
 import {
   Search,
@@ -46,8 +49,11 @@ export const Planilhas: React.FC = () => {
   const { toast } = useToast()
   const { role } = useAuth()
   const canDelete = role === 'master'
+  const isMaster = role === 'master'
 
-  const [activeTab, setActiveTab] = useState<'entradas' | 'saidas'>('entradas')
+  const [activeTab, setActiveTab] = useState<'entradas' | 'saidas' | 'capex'>(
+    role === 'master' ? 'capex' : 'entradas',
+  )
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -69,6 +75,7 @@ export const Planilhas: React.FC = () => {
   const [editTx, setEditTx] = useState<Transaction | null>(null)
   const [deleteTx, setDeleteTx] = useState<Transaction | null>(null)
   const [submitting, setSubmitting] = useState<boolean>(false)
+  const [editCapex, setEditCapex] = useState<CapexRow | null>(null)
 
   useEffect(() => {
     loadData()
@@ -133,6 +140,9 @@ export const Planilhas: React.FC = () => {
   // Filtered Transactions with proper sorting (most recent first)
   const filteredTransactions = useMemo(() => {
     const filtered = transactions.filter((tx) => {
+      // CAPEX nunca entra na planilha operacional (Entradas/Saídas)
+      if (tx.tipo_fluxo === CAPEX_TIPO_FLUXO) return false
+
       // For saidas: use data_pagamento if present, else fallback to data
       // For entradas: use data (or data_pagamento if set)
       const txEffectiveDate = getTxDate(
@@ -226,6 +236,7 @@ export const Planilhas: React.FC = () => {
     if (!startDate) return base
 
     transactions.forEach((tx) => {
+      if (tx.tipo_fluxo === CAPEX_TIPO_FLUXO) return
       const txEffectiveDate = getTxDate(
         tx.tipo === 'saida' ? tx.data_pagamento || tx.data : tx.data || tx.data_pagamento,
       )
@@ -238,6 +249,46 @@ export const Planilhas: React.FC = () => {
   }, [settings, transactions, startDate])
 
   const saldoAtualPeriodo = saldoInicialPeriodo + totalEntradas - totalSaidas
+
+  // CAPEX — linhas, filtros e totais (fluxo separado, só Master)
+  const capexTransactions = useMemo(
+    () => transactions.filter((t) => t.tipo_fluxo === CAPEX_TIPO_FLUXO),
+    [transactions],
+  )
+
+  const capexRows = useMemo(() => {
+    if (!isMaster) return []
+    const rows = buildCapexRows(capexTransactions, categories).filter((row) => {
+      if (startDate && row.data < startDate) return false
+      if (endDate && row.data > endDate) return false
+      if (
+        selectedResponsavel !== 'todos' &&
+        !capexTransactions.find((t) => t.id === row.id && t.created_by === selectedResponsavel)
+      )
+        return false
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase()
+        const match =
+          row.descricao.toLowerCase().includes(q) ||
+          row.fornecedor.toLowerCase().includes(q) ||
+          row.nf.toLowerCase().includes(q) ||
+          row.categoria.toLowerCase().includes(q)
+        if (!match) return false
+      }
+      return true
+    })
+    return rows
+  }, [
+    capexTransactions,
+    categories,
+    isMaster,
+    startDate,
+    endDate,
+    selectedResponsavel,
+    searchQuery,
+  ])
+
+  const capexTotal = useMemo(() => capexRows.reduce((acc, r) => acc + r.valor, 0), [capexRows])
 
   const clearFilters = () => {
     const now = new Date()
@@ -331,6 +382,20 @@ export const Planilhas: React.FC = () => {
       { name: 'Entradas', data: entradasData },
       { name: 'Saídas', data: saidasData },
     ]
+    if (isMaster) {
+      sheets.push({
+        name: 'Obras CAPEX',
+        data: capexRows.map((r) => ({
+          Data: formatDateBR(r.data),
+          'Categoria de Investimento': r.categoria,
+          Descrição: r.descricao,
+          Fornecedor: r.fornecedor || '-',
+          'Valor (R$)': r.valor,
+          NF: r.nf || '-',
+          Responsável: r.responsavel || '-',
+        })),
+      })
+    }
 
     exportToExcel('DFC_Planilha_Caixa', sheets)
 
@@ -338,6 +403,29 @@ export const Planilhas: React.FC = () => {
   }
 
   const handleExportPDF = () => {
+    if (isMaster && activeTab === 'capex') {
+      const headers = [
+        'Data',
+        'Categoria de Investimento',
+        'Descrição',
+        'Fornecedor',
+        'Valor (R$)',
+        'NF',
+        'Responsável',
+      ]
+      const rows = capexRows.map((r) => [
+        formatDateBR(r.data),
+        r.categoria,
+        r.descricao,
+        r.fornecedor || '-',
+        formatBRL(r.valor),
+        r.nf || '-',
+        r.responsavel || '-',
+      ])
+      exportToPDF('DFC_Obras_CAPEX', 'Planilha de Obras / CAPEX — Investimentos', headers, rows)
+      toast({ title: 'Relatório em PDF gerado com sucesso!' })
+      return
+    }
     if (activeTab === 'entradas') {
       const headers = [
         'Data',
@@ -431,7 +519,7 @@ export const Planilhas: React.FC = () => {
       </div>
 
       {/* Balance Summary Cards - ocultos para perfil intermediário */}
-      {role !== 'intermediate' && (
+      {role !== 'intermediate' && activeTab !== 'capex' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card className="border-slate-200 bg-white">
             <CardContent className="p-4">
@@ -561,57 +649,63 @@ export const Planilhas: React.FC = () => {
               )}
             </div>
 
-            {/* Category Filter */}
-            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-              <SelectTrigger className="w-[160px] h-9 text-xs">
-                <SelectValue placeholder="Categoria" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todas">Todas Categorias</SelectItem>
-                {categories.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.nome}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {/* Category Filter (somente abas operacionais) */}
+            {activeTab !== 'capex' && (
+              <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                <SelectTrigger className="w-[160px] h-9 text-xs">
+                  <SelectValue placeholder="Categoria" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todas">Todas Categorias</SelectItem>
+                  {categories.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
 
-            {/* Tipo Recebimento */}
-            <Select value={selectedRecebimento} onValueChange={setSelectedRecebimento}>
-              <SelectTrigger className="w-[140px] h-9 text-xs">
-                <SelectValue placeholder="Origem" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todas Origens</SelectItem>
-                <SelectItem value="particular">Particular</SelectItem>
-                <SelectItem value="plano_saude">Plano de Saúde</SelectItem>
-                <SelectItem value="outros">Outros</SelectItem>
-              </SelectContent>
-            </Select>
+            {activeTab !== 'capex' && (
+              <>
+                {/* Tipo Recebimento */}
+                <Select value={selectedRecebimento} onValueChange={setSelectedRecebimento}>
+                  <SelectTrigger className="w-[140px] h-9 text-xs">
+                    <SelectValue placeholder="Origem" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Todas Origens</SelectItem>
+                    <SelectItem value="particular">Particular</SelectItem>
+                    <SelectItem value="plano_saude">Plano de Saúde</SelectItem>
+                    <SelectItem value="outros">Outros</SelectItem>
+                  </SelectContent>
+                </Select>
 
-            {/* Tipo Despesa */}
-            <Select value={selectedTipoDespesa} onValueChange={setSelectedTipoDespesa}>
-              <SelectTrigger className="w-[140px] h-9 text-xs">
-                <SelectValue placeholder="Tipo Despesa" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Recorrente e Eventual</SelectItem>
-                <SelectItem value="recorrente">Recorrente</SelectItem>
-                <SelectItem value="eventual">Eventual</SelectItem>
-              </SelectContent>
-            </Select>
+                {/* Tipo Despesa */}
+                <Select value={selectedTipoDespesa} onValueChange={setSelectedTipoDespesa}>
+                  <SelectTrigger className="w-[140px] h-9 text-xs">
+                    <SelectValue placeholder="Tipo Despesa" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Recorrente e Eventual</SelectItem>
+                    <SelectItem value="recorrente">Recorrente</SelectItem>
+                    <SelectItem value="eventual">Eventual</SelectItem>
+                  </SelectContent>
+                </Select>
 
-            {/* Status NF */}
-            <Select value={selectedNfStatus} onValueChange={setSelectedNfStatus}>
-              <SelectTrigger className="w-[130px] h-9 text-xs">
-                <SelectValue placeholder="Status NF" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos NF</SelectItem>
-                <SelectItem value="pendente">NF Pendente</SelectItem>
-                <SelectItem value="emitida">NF Emitida</SelectItem>
-              </SelectContent>
-            </Select>
+                {/* Status NF */}
+                <Select value={selectedNfStatus} onValueChange={setSelectedNfStatus}>
+                  <SelectTrigger className="w-[130px] h-9 text-xs">
+                    <SelectValue placeholder="Status NF" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Todos NF</SelectItem>
+                    <SelectItem value="pendente">NF Pendente</SelectItem>
+                    <SelectItem value="emitida">NF Emitida</SelectItem>
+                  </SelectContent>
+                </Select>
+              </>
+            )}
 
             {/* Responsável */}
             <Select value={selectedResponsavel} onValueChange={setSelectedResponsavel}>
@@ -641,7 +735,7 @@ export const Planilhas: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Main Tables (Tabs: Entradas / Saídas) */}
+      {/* Main Tables (Tabs: Entradas / Saídas / Obras-CAPEX) */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'entradas' | 'saidas')}>
         <div className="flex items-center justify-between border-b border-slate-200 pb-2">
           <TabsList className="bg-slate-100 p-1">
@@ -657,6 +751,14 @@ export const Planilhas: React.FC = () => {
             >
               Planilha de Saídas ({saidas.length})
             </TabsTrigger>
+            {isMaster && (
+              <TabsTrigger
+                value="capex"
+                className="text-xs font-semibold px-4 py-1.5 data-[state=active]:bg-white data-[state=active]:text-amber-700"
+              >
+                Obras/CAPEX ({capexRows.length})
+              </TabsTrigger>
+            )}
           </TabsList>
         </div>
 
@@ -922,6 +1024,95 @@ export const Planilhas: React.FC = () => {
         </TabsContent>
       </Tabs>
 
+      {/* TAB OBRAS/CAPEX (renderizada fora do Tabs p/ preservar os handlers das abas operacionais) */}
+      {isMaster && activeTab === 'capex' && (
+        <div className="mt-4">
+          <div className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-amber-50 text-amber-900 uppercase font-semibold text-[11px] border-b border-amber-200">
+                    <th className="p-3">Data</th>
+                    <th className="p-3">Categoria de Investimento</th>
+                    <th className="p-3">Descrição</th>
+                    <th className="p-3">Fornecedor</th>
+                    <th className="p-3 text-right">Valor</th>
+                    <th className="p-3 text-center">NF</th>
+                    <th className="p-3">Responsável</th>
+                    <th className="p-3 text-center">Ações</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {capexRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="p-8 text-center text-slate-500">
+                        Nenhum lançamento de Obra/CAPEX no período. Use o Novo Lançamento &rarr;
+                        "Saída de Dinheiro — Obra / CAPEX".
+                      </td>
+                    </tr>
+                  ) : (
+                    capexRows.map((r) => (
+                      <tr key={r.id} className="hover:bg-amber-50/50 transition-colors">
+                        <td className="p-3 font-medium text-slate-900 whitespace-nowrap">
+                          {formatDateBR(r.data)}
+                        </td>
+                        <td className="p-3 font-semibold text-amber-800 whitespace-nowrap">
+                          {r.categoria}
+                        </td>
+                        <td className="p-3 text-slate-700 max-w-xs truncate">{r.descricao}</td>
+                        <td className="p-3 text-slate-600 whitespace-nowrap">
+                          {r.fornecedor || '-'}
+                        </td>
+                        <td className="p-3 text-right font-bold text-amber-700 whitespace-nowrap">
+                          {formatBRL(r.valor)}
+                        </td>
+                        <td className="p-3 text-center font-mono text-slate-600">{r.nf || '-'}</td>
+                        <td className="p-3 whitespace-nowrap text-slate-700">{r.responsavel}</td>
+                        <td className="p-3 text-center whitespace-nowrap">
+                          <div className="flex items-center justify-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setEditCapex(r)}
+                              className="h-7 w-7 text-slate-500 hover:text-amber-600"
+                              title="Editar Lançamento CAPEX"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() =>
+                                setDeleteTx(capexTransactions.find((t) => t.id === r.id) || null)
+                              }
+                              className="h-7 w-7 text-slate-500 hover:text-rose-600"
+                              title="Excluir Lançamento CAPEX"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+                <tfoot>
+                  <tr className="bg-amber-50 font-bold text-amber-900 border-t-2 border-amber-300 text-xs">
+                    <td colSpan={4} className="p-3 uppercase">
+                      Total de Investimentos do Período
+                    </td>
+                    <td className="p-3 text-right text-amber-700 font-extrabold">
+                      {formatBRL(capexTotal)}
+                    </td>
+                    <td colSpan={3} />
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* EDIT MODAL */}
       <Dialog open={!!editTx} onOpenChange={(open) => !open && setEditTx(null)}>
         <DialogContent className="sm:max-w-lg">
@@ -1017,6 +1208,16 @@ export const Planilhas: React.FC = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      <CapexEditDialog
+        open={!!editCapex}
+        onOpenChange={(open) => !open && setEditCapex(null)}
+        row={editCapex}
+        onSaved={async () => {
+          setEditCapex(null)
+          await loadData()
+        }}
+      />
 
       {/* DELETE CONFIRM MODAL */}
       <Dialog open={!!deleteTx} onOpenChange={(open) => !open && setDeleteTx(null)}>
