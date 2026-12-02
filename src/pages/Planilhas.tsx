@@ -7,6 +7,7 @@ import { useRealtime } from '@/hooks/use-realtime'
 import { exportToExcel, exportToPDF } from '@/lib/exportUtils'
 import { buildCapexRows, CapexRow } from '@/lib/capex'
 import { CAPEX_TIPO_FLUXO } from '@/lib/capexConstants'
+import { canAccessCapex } from '@/lib/capexAccess'
 import { CapexEditDialog } from '@/components/capex/CapexEditDialog'
 
 import {
@@ -47,12 +48,13 @@ type PeriodPreset = 'dia' | 'semana' | 'mes' | 'ano' | 'custom' | 'todos'
 
 export const Planilhas: React.FC = () => {
   const { toast } = useToast()
-  const { role } = useAuth()
+  const { role, user } = useAuth()
   const canDelete = role === 'master'
   const isMaster = role === 'master'
+  const canCapex = canAccessCapex(user)
 
   const [activeTab, setActiveTab] = useState<'entradas' | 'saidas' | 'capex'>(
-    role === 'master' ? 'capex' : 'entradas',
+    canCapex ? 'capex' : 'entradas',
   )
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
@@ -257,7 +259,7 @@ export const Planilhas: React.FC = () => {
   )
 
   const capexRows = useMemo(() => {
-    if (!isMaster) return []
+    if (!canCapex) return []
     const rows = buildCapexRows(capexTransactions).filter((row) => {
       if (startDate && row.data < startDate) return false
       if (endDate && row.data > endDate) return false
@@ -278,7 +280,7 @@ export const Planilhas: React.FC = () => {
       return true
     })
     return rows
-  }, [capexTransactions, isMaster, startDate, endDate, selectedResponsavel, searchQuery])
+  }, [capexTransactions, canCapex, startDate, endDate, selectedResponsavel, searchQuery])
 
   const capexTotal = useMemo(() => capexRows.reduce((acc, r) => acc + r.valor, 0), [capexRows])
 
@@ -374,7 +376,7 @@ export const Planilhas: React.FC = () => {
       { name: 'Entradas', data: entradasData },
       { name: 'Saídas', data: saidasData },
     ]
-    if (isMaster) {
+    if (canCapex) {
       sheets.push({
         name: 'Obras CAPEX',
         data: capexRows.map((r) => ({
@@ -395,7 +397,7 @@ export const Planilhas: React.FC = () => {
   }
 
   const handleExportPDF = () => {
-    if (isMaster && activeTab === 'capex') {
+    if (canCapex && activeTab === 'capex') {
       const headers = [
         'Data',
         'Categoria de Investimento',
@@ -746,7 +748,7 @@ export const Planilhas: React.FC = () => {
             >
               Planilha de Saídas ({saidas.length})
             </TabsTrigger>
-            {isMaster && (
+            {canCapex && (
               <TabsTrigger
                 value="capex"
                 className="text-xs font-semibold px-4 py-1.5 data-[state=active]:bg-white data-[state=active]:text-amber-700"
@@ -1020,7 +1022,7 @@ export const Planilhas: React.FC = () => {
       </Tabs>
 
       {/* TAB OBRAS/CAPEX (renderizada fora do Tabs p/ preservar os handlers das abas operacionais) */}
-      {isMaster && activeTab === 'capex' && (
+      {canCapex && activeTab === 'capex' && (
         <div className="mt-4">
           <div className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
             <div className="overflow-x-auto">

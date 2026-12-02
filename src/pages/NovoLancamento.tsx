@@ -22,6 +22,7 @@ import {
   HardHat,
 } from 'lucide-react'
 import { CAPEX_CATEGORIAS, CAPEX_TIPO_FLUXO } from '@/lib/capexConstants'
+import { canAccessCapex } from '@/lib/capexAccess'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -45,11 +46,12 @@ import {
 } from '@/components/ui/dialog'
 
 export const NovoLancamento: React.FC = () => {
-  const { role } = useAuth()
+  const { role, user } = useAuth()
   const navigate = useNavigate()
   const { toast } = useToast()
 
   const isMaster = role === 'master'
+  const canCapex = canAccessCapex(user)
 
   // Step 1: Type Selection (null | "entrada" | "saida")
   const [step, setStep] = useState<1 | 2>(1)
@@ -441,8 +443,8 @@ export const NovoLancamento: React.FC = () => {
               </span>
             </button>
 
-            {/* CAPEX CARD — somente Master */}
-            {isMaster && (
+            {/* CAPEX CARD — Master e usuários na allowlist de CAPEX */}
+            {canCapex && (
               <button
                 type="button"
                 onClick={() => handleSelectTipo('capex')}
